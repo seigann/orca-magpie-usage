@@ -14,7 +14,7 @@ export function statusReading(hostName, rows) {
   let latency = '-/-';
   if (total !== '-') latency = (first === '-' ? '-/' + estimate : estimate + first + '/') + total + 's';
   else if (first !== '-') latency = estimate + first + 's/-';
-  const rate = (speed || '-') + ' token/s';
+  const rate = (speed || '-') + t('unit.tokenRate');
   const describe = (time) => (time === '-' ? t('statusBar.noReading') : estimate + time + t('unit.seconds'));
   return {
     text: [hostName, shortModel, rate, t('statusBar.latency') + latency].join(' · '),

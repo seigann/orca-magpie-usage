@@ -61,7 +61,13 @@ export async function readResource(host, key, spec, signal, mode = 'auto') {
           ? t('error.access')
           : 'Magpie HTTP ' + response.status,
       );
-    return response.json();
+    try {
+      return await response.json();
+    } catch (e) {
+      if (signal.aborted) throw e;
+      if (e?.name === 'TimeoutError') throw Error(t('error.connect', { url: host.origin }));
+      throw Error(t(spec.kind === 'usage' ? 'error.ledger' : 'error.response'));
+    }
   }
   if (spec.kind === 'usage') {
     const params = new URLSearchParams({
@@ -73,12 +79,16 @@ export async function readResource(host, key, spec, signal, mode = 'auto') {
     if (!Array.isArray(usage?.rows)) throw Error(t('error.ledger'));
     return compactUsage(usage);
   }
-  if (spec.kind === 'active')
-    return ((await request('route-events/snapshot')).routes || []).map((r) =>
-      pick(r, 'time agent provider model phase'),
-    );
+  if (spec.kind === 'active') {
+    const snapshot = await request('route-events/snapshot');
+    if (!snapshot || (snapshot.routes !== undefined && !Array.isArray(snapshot.routes)))
+      throw Error(t('error.response'));
+    return (snapshot.routes || []).map((r) => pick(r, 'time agent provider model phase'));
+  }
   // Magpie allows its quota report 12 seconds to collect provider readings.
-  const quotas = mode === 'refresh' ? await request('quotas', 15000) : await request('quotas?kept=1');
+  const quotas =
+    mode === 'refresh' || mode === 'live' ? await request('quotas', 15000) : await request('quotas?kept=1');
+  if (!Array.isArray(quotas?.data)) throw Error(t('error.response'));
   return quotas.data.map((q) => ({
     ...pick(q, 'name provider plan balance asOf readAt'),
     failed: Boolean(q.error || q.readError),

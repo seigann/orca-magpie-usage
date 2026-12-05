@@ -71,3 +71,24 @@ test('手动刷新等待在途快照，后续读者共享一次主动查询', as
   assert.ok(latest.every(item => item === cache.peek(host, spec) && item.data === 63));
   assert.deepEqual(calls, ['auto', 'refresh']);
 });
+
+test('后台 live 刷新在途时，手动 refresh 共享同一次主动查询', async () => {
+  const cache = new RequestCache();
+  const spec = { kind: 'quota' };
+  const gate = Promise.withResolvers();
+  const started = Promise.withResolvers();
+  const calls = [];
+  function load(_signal, mode) {
+    calls.push(mode);
+    started.resolve();
+    return gate.promise;
+  }
+  const live = cache.read(host, spec, { ttl: 60000, mode: 'live' }, load);
+  await started.promise;
+  const manual = cache.read(host, spec, { ttl: 60000, mode: 'refresh' }, load);
+  gate.resolve(42);
+  const [a, b] = await Promise.all([live, manual]);
+  assert.equal(a, b);
+  assert.equal(a.data, 42);
+  assert.deepEqual(calls, ['live']);
+});

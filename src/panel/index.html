@@ -11,7 +11,7 @@
         <div id="host-tools" hidden>
           <div class="filter-picker">
             <button type="button" class="filter-trigger" id="host-filter" aria-haspopup="menu" aria-expanded="false" aria-controls="host-filter-menu" data-i18n-title="host.server">
-              <span data-i18n="host.server"></span><i class="host-caret" aria-hidden="true"></i>
+              <span></span><i class="host-caret" aria-hidden="true"></i>
             </button>
             <div id="host-filter-menu" class="filter-options" role="menu" hidden data-i18n-aria-label="host.server"></div>
           </div>
@@ -21,7 +21,7 @@
           <button type="button" id="connection-open" aria-haspopup="dialog" aria-controls="credentials" data-i18n="connection.settings"></button>
           <div class="refresh-tools">
             <div class="sync-group">
-              <button id="refresh" data-i18n-title="action.refresh" data-i18n-aria-label="action.refresh">
+              <button type="button" id="refresh" data-i18n-title="action.refresh" data-i18n-aria-label="action.refresh">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M20 7v5h-5"></path>
                   <path d="M19.3 8a8 8 0 1 0 .1 8"></path>
@@ -29,7 +29,14 @@
             </div>
           </div>
         </div>
-        <p id="config-hint" role="status"></p>
+        <p id="config-hint" role="status" hidden></p>
+        <section id="empty-state" role="status" hidden>
+          <p id="empty-state-message"></p>
+          <div id="empty-state-actions">
+            <button type="button" id="empty-retry" data-i18n="action.retry"></button>
+            <button type="button" id="empty-settings" data-i18n="connection.settings"></button>
+          </div>
+        </section>
         <div id="summary">
           <div class="mp-caption usage-heading">
             <span data-i18n="usage.heading"></span>
@@ -39,7 +46,7 @@
               </div>
               <div class="filter-picker">
                 <button type="button" id="agent-filter" class="filter-trigger" aria-haspopup="menu" aria-expanded="false" aria-controls="agent-filter-menu" data-i18n-title="agent.filter">
-                  <span data-i18n="agent.all"></span><i class="host-caret" aria-hidden="true"></i>
+                  <span></span><i class="host-caret" aria-hidden="true"></i>
                 </button>
                 <div class="filter-options" id="agent-filter-menu" role="menu" hidden data-i18n-aria-label="agent.filter"></div>
               </div>

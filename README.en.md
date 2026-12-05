@@ -6,7 +6,7 @@ See the model, output speed in token/s, time to first token, and total duration 
 
 ## Install
 
-Use Orca 1.4.290 or later. Download **magpie-usage-vX.Y.Z.zip** from the [latest GitHub Release](https://github.com/seigann/orca-magpie-usage/releases/latest) and extract it. In the directory containing `orca-plugin.json`, run `orca plugin install "$PWD"` and review Orca’s trusted-worker prompt. Open the monitor from its gauge icon in the status bar.
+Use Orca 1.4.290 or later. Run `orca plugin install seigann/orca-magpie-usage` or enter `seigann/orca-magpie-usage` under **Settings → Plugins → Install from Git** (or download **magpie-usage-vX.Y.Z.zip** from the [latest GitHub Release](https://github.com/seigann/orca-magpie-usage/releases/latest), extract it, and run `orca plugin install "$PWD"` in the directory containing `orca-plugin.json`) and review Orca’s trusted-worker prompt. Open the monitor from its gauge icon in the status bar.
 
 One installation includes English and Simplified Chinese. The panel follows **Orca Settings → Appearance → Language**. The native sidebar tab is named **Magpie** in both languages. The status bar uses the system locale until the panel opens and syncs the Orca language.
 
@@ -33,7 +33,7 @@ To use the **↗** shortcut, paste the full dashboard link into **Advanced optio
 
 The usage periods and chart axis follow the selected Magpie server’s reporting time. Hover a bar to see its UTC offset. Request timestamps and quota reset times use your desktop time.
 
-With the panel closed, only the status bar polls. Its default interval is 10 seconds. Choose 5, 10, 20, or 30 seconds under **Settings → Plugins → Magpie**. The open panel checks today’s unfiltered usage and current activity every 10 seconds. Filtered usage and saved quota snapshots are cached for 60 seconds. **Refresh now** requests the current quota from Magpie and refreshes the selected view and the status bar through their shared cache. Each provider determines when a new quota reading becomes available.
+With the panel closed, only the status bar polls. Its default interval is 10 seconds. Choose 5, 10, 20, or 30 seconds under **Settings → Plugins → Magpie**. The open panel checks today’s unfiltered usage and current activity every 10 seconds, and caches filtered usage for 60 seconds. Remaining quota shows the saved snapshot immediately and requests a live quota reading from Magpie in the background every 60 seconds while the panel is open, stopping as soon as the panel closes. **Refresh now** immediately refreshes the selected view, quotas, and status bar through their shared cache. Each provider determines when a new quota reading becomes available.
 
 ## Develop and release
 

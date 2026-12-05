@@ -28,7 +28,6 @@ function duration(ms, approximate = false) {
 export function createMonitorView() {
   let state,
     selected,
-    problem = '',
     shownPeriod = 'today',
     shownAgent = '',
     expandedRequest = '';
@@ -94,22 +93,32 @@ export function createMonitorView() {
   let listSignature;
   function draw(resetLegend) {
     const u = state?.usage?.data;
-    const msg = problem || (!selected ? t('host.addFirst') : t('common.loading'));
+    const usageError = state?.usage?.error || '';
     $('token-total').textContent = u ? short(u.tokens) : '—';
-    $('request-count').textContent = u ? t('requests.count', { n: short(u.calls || 0) }) : msg;
+    $('request-count').textContent = u
+      ? t('requests.count', { n: short(u.calls || 0) })
+      : usageError
+        ? ''
+        : t('common.loading');
     $('cost-total').textContent = u ? money(u.cost || 0) : '—';
     $('price-note').textContent = u
       ? u.unpriced
         ? t('usage.unpriced', { n: u.unpriced })
-        : t('usage.priced')
+        : u.calls > 0
+          ? t('usage.priced')
+          : ''
       : '';
-    renderChart(u, shownPeriod, problem, resetLegend);
+    renderChart(u, shownPeriod, usageError, resetLegend);
     renderQuotas(state?.quota, selected);
     const live = (state?.active?.data || []).filter((r) => !shownAgent || r.agent === shownAgent);
     $('active').textContent = live.length ? t('requests.inProgress', { n: live.length }) : '';
-    const recent = [...(u?.rows || [])].sort((a, b) => new Date(b.t) - new Date(a.t));
+    const stamp = (row) => {
+      const ms = Date.parse(row.t);
+      return Number.isFinite(ms) ? ms : -Infinity;
+    };
+    const recent = [...(u?.rows || [])].sort((a, b) => stamp(b) - stamp(a));
     $('recent-count').textContent = recent.length ? t('requests.rowCount', { n: recent.length }) : '';
-    const emptyText = state?.usage?.error || (u ? t('requests.empty') : msg);
+    const emptyText = u ? t('requests.empty') : usageError ? '—' : t('common.loading');
     const signature = JSON.stringify([
       selected,
       locale,
@@ -132,14 +141,15 @@ export function createMonitorView() {
       }
     }
   }
-  return (next, host, period, agent, error = '') => {
+  const render = (next, host, period, agent) => {
     const scopeChanged = selected !== host || period !== shownPeriod || agent !== shownAgent;
     if (scopeChanged) expandedRequest = '';
     state = next;
     selected = host;
     shownPeriod = period;
     shownAgent = agent;
-    problem = error;
     draw(scopeChanged);
   };
+  render.tickCountdowns = () => renderQuotas.tickCountdowns();
+  return render;
 }

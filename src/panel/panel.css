@@ -124,7 +124,7 @@
   display: none;
 }
 #orca-magpie .request-row summary:hover {
-  background: #ffffff08;
+  background: color-mix(in srgb, var(--mp-text) 5%, transparent);
 }
 #orca-magpie .req-identity {
   display: flex;
@@ -424,6 +424,7 @@
 
 #orca-magpie .chart-other {
   display: block;
+  flex: 1 0 100%;
   color: var(--mp-muted);
 }
 #orca-magpie .chart-other::before {
@@ -482,7 +483,7 @@
   border-top: 0;
 }
 #orca-magpie .request-row[open] {
-  background: #ffffff05;
+  background: color-mix(in srgb, var(--mp-text) 3%, transparent);
 }
 #orca-magpie .req-details {
   display: grid;
@@ -626,13 +627,13 @@
   color: var(--reading-color, var(--mp-text));
 }
 #orca-magpie [data-tone='fast'] {
-  --reading-color: #98d8a4;
+  --reading-color: var(--mp-green);
 }
 #orca-magpie [data-tone='slow'] {
-  --reading-color: #f2b544;
+  --reading-color: var(--mp-warning);
 }
 #orca-magpie [data-tone='long'] {
-  --reading-color: #f28b82;
+  --reading-color: var(--mp-error);
 }
 #orca-magpie [data-tone='missing'] {
   --reading-color: var(--mp-muted);
@@ -657,11 +658,11 @@ body {
     sans-serif;
 }
 body#orca-magpie {
-  --mp-green: #8cdbac;
-  --mp-warning: #efc580;
-  --mp-error: #ff9f9a;
-  --mp-series: var(--chart-1, #8ec5ff);
   --mp-text: var(--orca-foreground, #eee);
+  --mp-green: color-mix(in srgb, #1eb35a 62%, var(--mp-text));
+  --mp-warning: color-mix(in srgb, #d98a16 66%, var(--mp-text));
+  --mp-error: color-mix(in srgb, #e8554e 62%, var(--mp-text));
+  --mp-series: var(--chart-1, #8ec5ff);
   --mp-surface: color-mix(in srgb, var(--orca-muted, #262626) 98%, var(--mp-text));
   --mp-muted: var(--orca-muted-foreground, #acacac);
   --mp-field: color-mix(in srgb, var(--mp-surface) 96%, var(--mp-text));
@@ -726,8 +727,43 @@ button {
   font-variant-numeric: tabular-nums;
 }
 #config-hint {
-  color: var(--mp-muted);
+  margin: 8px 0 0;
+  padding: 7px 9px;
+  border-radius: 5px;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--mp-text);
+  background: color-mix(in srgb, var(--mp-error) 10%, var(--mp-field));
+  border: 1px solid color-mix(in srgb, var(--mp-error) 28%, var(--mp-border));
   overflow-wrap: anywhere;
+}
+#empty-state {
+  display: grid;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 14px 12px;
+  background: var(--mp-field);
+  border: 1px solid var(--mp-border);
+  border-radius: 6px;
+}
+#empty-state-message {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--mp-text);
+  overflow-wrap: anywhere;
+}
+#empty-state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#empty-state-actions button {
+  padding: 4px 10px;
+  font-size: 11px;
+  border: 1px solid var(--mp-input);
+  background: var(--mp-surface);
+  border-radius: 5px;
 }
 #connection-open {
   flex: none;

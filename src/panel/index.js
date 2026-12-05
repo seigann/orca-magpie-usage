@@ -3,6 +3,7 @@ import { t, locale } from '../i18n.js';
 import { createMonitorView } from './view.js';
 import { createPicker } from './picker.js';
 import { $, periodNames, agentNames } from './dom.js';
+import { panelErrorLayout } from './errors.js';
 const bridge = window.orca.plugin;
 const request = (name, input) => bridge.request('monitor.' + name, input, { timeoutMs: 55000 });
 const applyLanguage = bindPanelLanguage(document);
@@ -16,22 +17,40 @@ let config = { hosts: [], selected: '', revision: 0 },
   shownPeriod = 'today',
   shownAgent = '';
 const stamps = {};
+const liveQuotaIntervalMs = 60000;
 let generation = 0,
   configGeneration = 0,
   timer,
+  quotaTimer,
+  lastLiveQuotaAt = 0,
+  liveQuotaBusy = false,
   busy = false,
   dirty = false,
   updated = 0;
 const selected = () => config.hosts.find((h) => h.id === config.selected);
-const hostPicker = createPicker('host-filter', async (id) => {
-  try {
-    await request('select', { id });
-    await configure();
-  } catch (e) {
-    $('sync').textContent = e.message;
-  }
-}, () => configure(true).catch((e) => paint(e.message)));
+const hostPicker = createPicker(
+  'host-filter',
+  async (id) => {
+    try {
+      const next = await request('select', { id });
+      if (next.revision !== config.revision || next.selected !== config.selected) applyConfig(next);
+    } catch (e) {
+      paint(e.message);
+    }
+  },
+  () => configure(true).catch((e) => paint(e.message)),
+);
 const agents = createPicker('agent-filter', (value) => filter(period, value));
+function syncAgents() {
+  const options = (state.usage?.data?.agents || []).map((a) => [
+    a.id,
+    a.name || agentNames.get(a.id) || a.id,
+  ]);
+  if (agent && !options.some(([key]) => key === agent))
+    options.push([agent, agentNames.get(agent) || agent]);
+  agents.update([['', t('agent.all')], ...options], agent);
+}
+syncAgents();
 function filter(p, a) {
   if (p === period && a === agent) return;
   period = p;
@@ -44,7 +63,24 @@ $('periods').onclick = (e) => {
 };
 function paint(error = '') {
   const h = selected();
-  render(state, h?.id, shownPeriod, shownAgent, error);
+  const { emptyState, banner } = panelErrorLayout({
+    host: h,
+    configError: config.error,
+    topError: error,
+    state,
+  });
+  const refreshing = $('refresh').classList.contains('refreshing');
+  $('empty-state').hidden = !emptyState;
+  $('summary').hidden = Boolean(emptyState);
+  if (emptyState) {
+    $('empty-state-message').textContent = emptyState.message;
+    $('empty-retry').hidden = !emptyState.canRetry;
+    $('empty-retry').disabled = refreshing;
+    $('empty-settings').hidden = !emptyState.canConfigure;
+    $('empty-state-actions').hidden = !emptyState.canRetry && !emptyState.canConfigure;
+  } else {
+    render(state, h?.id, shownPeriod, shownAgent);
+  }
   for (const b of $('periods').children) {
     b.setAttribute(
       'aria-pressed',
@@ -52,22 +88,21 @@ function paint(error = '') {
     );
     b.classList.toggle('pending', b.dataset.period === period && period !== shownPeriod);
   }
-  $('refresh').disabled = !h;
+  $('refresh').disabled = !h?.origin;
   const pending = state.usage?.data && (shownPeriod !== period || shownAgent !== agent);
-  const hint = error || config.error || (!h?.origin ? t('connection.setupHint') : '');
-  $('config-hint').textContent = hint;
-  $('config-hint').hidden = !hint;
+  $('config-hint').textContent = banner;
+  $('config-hint').hidden = !banner;
   $('sync').textContent = pending
     ? t('usage.showing', { period: t(periodNames[shownPeriod]) })
     : updated
       ? t('refresh.updated', { time: new Date(updated).toLocaleTimeString(locale, { hourCycle: 'h23' }) })
       : '';
-  $('sync').title = error;
+  $('sync').title = banner || emptyState?.message || '';
 }
 async function load(parts, mode = 'auto') {
   const stamp = generation,
     h = selected();
-  if (!h || document.hidden) return;
+  if (!h?.origin || document.hidden) return;
   const sameRange = shownPeriod === period && shownAgent === agent;
   const input = {
     id: h.id,
@@ -80,24 +115,18 @@ async function load(parts, mode = 'auto') {
   };
   const next = await request('read', input);
   if (stamp !== generation || document.hidden) return;
-  const errors = [];
   let changed = false;
   for (const [kind, row] of Object.entries(next)) {
     if (!row) continue;
     changed = true;
     if (row.error) {
       delete stamps[kind];
-      errors.push(
-        t('error.resource', {
-          resource:
-            { quota: t('resource.quota'), active: t('resource.active'), usage: t('usage.heading'), status: t('resource.status') }[kind] || kind,
-          error: row.error,
-        }),
-      );
       state[kind] = { ...state[kind], error: row.error };
       continue;
     }
-    if (kind !== 'status') {
+    if (kind === 'status') {
+      delete state.status;
+    } else {
       state[kind] = { data: row.data };
       stamps[kind] = row.updated;
     }
@@ -105,31 +134,63 @@ async function load(parts, mode = 'auto') {
       shownPeriod = period;
       shownAgent = agent;
       updated = row.updated;
-      const options = (row.data.agents || []).map((a) => [a.id, a.name || agentNames.get(a.id) || a.id]);
-      if (agent && !options.some(([key]) => key === agent))
-        options.push([agent, agentNames.get(agent) || agent]);
-      agents.update([['', t('agent.all')], ...options], agent);
+      syncAgents();
     }
   }
-  if (changed || mode === 'refresh') paint(errors.join(' · '));
+  if (changed || mode === 'refresh') paint();
+}
+function clearQuotaTimer() {
+  clearTimeout(quotaTimer);
+  quotaTimer = undefined;
+}
+function scheduleLiveQuota(stamp) {
+  clearQuotaTimer();
+  if (stamp !== generation || !selected()?.origin || document.hidden || liveQuotaBusy) return;
+  const delay = Math.max(0, liveQuotaIntervalMs - (Date.now() - lastLiveQuotaAt));
+  quotaTimer = setTimeout(() => {
+    quotaTimer = undefined;
+    void pollLiveQuota(stamp);
+  }, delay);
+}
+async function pollLiveQuota(stamp) {
+  if (stamp !== generation || !selected()?.origin || document.hidden || liveQuotaBusy) return;
+  liveQuotaBusy = true;
+  lastLiveQuotaAt = Date.now();
+  try {
+    await load(['quota'], 'live');
+  } catch {
+    /* Next visible read reports connection errors. */
+  } finally {
+    if (stamp === generation) {
+      liveQuotaBusy = false;
+      scheduleLiveQuota(stamp);
+    }
+  }
 }
 async function poll(stamp, mode = 'auto') {
-  if (stamp !== generation || !selected() || document.hidden) return;
-  if (applyLanguage(frameLocale())) return configure();
+  if (stamp !== generation || !selected()?.origin || document.hidden) return;
+  if (applyLanguage(frameLocale())) {
+    syncAgents();
+    return configure();
+  }
   busy = true;
+  const parts = mode === 'auto' && liveQuotaBusy ? ['usage', 'active'] : ['usage', 'quota', 'active'];
   try {
-    await load(['usage', 'quota', 'active'], mode);
+    await load(parts, mode);
   } catch (e) {
     if (stamp === generation) paint(e.message);
   } finally {
     if (stamp === generation) {
       busy = false;
       $('refresh').classList.remove('refreshing');
+      $('empty-retry').disabled = false;
+      render.tickCountdowns();
       if (dirty) {
         dirty = false;
         void syncToday();
       }
       timer = setTimeout(() => void poll(stamp), 10000);
+      if (quotaTimer === undefined && !liveQuotaBusy) scheduleLiveQuota(stamp);
     }
   }
 }
@@ -148,19 +209,18 @@ async function syncToday() {
 function restart(mode = 'auto') {
   generation++;
   clearTimeout(timer);
+  clearQuotaTimer();
+  liveQuotaBusy = false;
+  if (mode === 'refresh') lastLiveQuotaAt = Date.now();
   busy = false;
   dirty = false;
   $('refresh').classList.toggle('refreshing', mode === 'refresh');
   paint();
   void poll(generation, mode);
 }
-async function configure(refreshHosts = false, listOnly = refreshHosts) {
-  const turn = ++configGeneration;
-  applyLanguage(frameLocale());
-  const next = await request('config', { locale, refreshHosts });
-  if (turn !== configGeneration) return;
-  // Orca's handshake can deliver its UI locale after the frame script starts.
-  if (applyLanguage(frameLocale())) return configure();
+function applyConfig(next, listOnly = false) {
+  if (next.revision < config.revision) return;
+  configGeneration++;
   const languageChanged = next.locale !== config.locale;
   const changed = next.revision !== config.revision || next.selected !== config.selected;
   config = next;
@@ -179,8 +239,11 @@ async function configure(refreshHosts = false, listOnly = refreshHosts) {
     shownPeriod = period;
     shownAgent = '';
     updated = 0;
-    agents.update([['', t('agent.all')]], '');
+    lastLiveQuotaAt = 0;
+    liveQuotaBusy = false;
+    clearQuotaTimer();
   }
+  if (!h || changed || languageChanged) syncAgents();
   hostPicker.update(
     config.hosts.map((x) => [x.id, x.name]),
     h?.id || '',
@@ -188,9 +251,23 @@ async function configure(refreshHosts = false, listOnly = refreshHosts) {
   if (listOnly && !changed && !languageChanged) paint();
   else restart();
 }
+async function configure(refreshHosts = false, listOnly = refreshHosts) {
+  const turn = ++configGeneration;
+  if (applyLanguage(frameLocale())) syncAgents();
+  const next = await request('config', { locale, refreshHosts });
+  if (turn !== configGeneration) return;
+  // Orca's handshake can deliver its UI locale after the frame script starts.
+  if (applyLanguage(frameLocale())) {
+    syncAgents();
+    return configure();
+  }
+  applyConfig(next, listOnly);
+}
 $('refresh').onclick = () => {
   if (!$('refresh').classList.contains('refreshing')) restart('refresh');
 };
+$('empty-retry').onclick = () => $('refresh').click();
+$('empty-settings').onclick = () => $('connection-open').click();
 $('external').onclick = () => {
   const url = selected()?.web;
   if (url) void window.orca.shell.openExternal(url);
@@ -242,15 +319,15 @@ async function submitConnection(action) {
     key: $('key').value.trim(),
     clearKey: $('clear-key').checked,
   };
-  const buttons = form.querySelectorAll('button');
+  const buttons = form.querySelectorAll('.form-actions button');
   const result = $('key-result');
   buttons.forEach((b) => (b.disabled = true));
   result.textContent = action === 'test' ? t('connection.testing') : t('connection.saving');
   try {
-    await request(action, data);
+    const next = await request(action, data);
     if (action === 'save') {
       $('key').value = '';
-      await configure();
+      if (next.revision !== config.revision || next.selected !== config.selected) applyConfig(next);
       if ($('credentials').open) $('credentials').close();
     } else if (config.selected === h.id && config.revision === data.revision)
       result.textContent = t('connection.testSuccess');
@@ -273,7 +350,9 @@ $('credentials-form').onsubmit = (e) => {
 };
 const onConfig = () => void configure().catch((e) => paint(e.message));
 const events = [
-  bridge.on('monitor.changed', onConfig),
+  bridge.on('monitor.changed', (e) => {
+    if (e?.revision !== config.revision) onConfig();
+  }),
   bridge.on('monitor.hosts', () => configure(false, true).catch((e) => paint(e.message))),
   bridge.on('monitor.today', (e) => {
     if (e.id === config.selected && e.revision === config.revision && e.updatedAt !== updated)
@@ -284,6 +363,8 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     generation++;
     clearTimeout(timer);
+    clearQuotaTimer();
+    liveQuotaBusy = false;
   } else onConfig();
 });
 window.addEventListener(
@@ -291,6 +372,8 @@ window.addEventListener(
   () => {
     generation++;
     clearTimeout(timer);
+    clearQuotaTimer();
+    liveQuotaBusy = false;
     for (const event of events) event.dispose();
   },
   { once: true },

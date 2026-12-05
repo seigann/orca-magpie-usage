@@ -8,7 +8,7 @@
 
 ## 安装
 
-使用 Orca 1.4.290 或更高版本。从[最新 GitHub Release](https://github.com/seigann/orca-magpie-usage/releases/latest) 下载 **magpie-usage-vX.Y.Z.zip** 并解压，在含有 `orca-plugin.json` 的目录运行 `orca plugin install "$PWD"`，按提示确认 trusted-worker 权限。点击底栏仪表图标即可打开面板。
+使用 Orca 1.4.290 或更高版本。运行 `orca plugin install seigann/orca-magpie-usage` 安装，或在 Orca 桌面版「设置 → 插件 → Install from Git」填入 `seigann/orca-magpie-usage`（也可从[最新 GitHub Release](https://github.com/seigann/orca-magpie-usage/releases/latest) 下载 **magpie-usage-vX.Y.Z.zip** 并解压，在含有 `orca-plugin.json` 的目录运行 `orca plugin install "$PWD"`），按提示确认 trusted-worker 权限。点击底栏仪表图标即可打开面板。
 
 一次安装包含简体中文和英文。面板跟随「Orca 设置 → 外观 → 语言」，两种语言下的侧栏标签都叫 **Magpie**。底栏首次打开面板前使用系统语言，之后使用面板同步的 Orca 语言。
 
@@ -42,7 +42,7 @@ Orca 按所选机器和服务地址加密保存密钥。密钥栏留空会沿用
 
 用量周期与图表横轴使用所选 Magpie 服务器的统计时区，悬停柱形可查看 UTC 偏移。请求时间和额度重置时间按桌面时区显示。
 
-收起面板后，只有状态栏继续轮询，默认每 10 秒一次。可在「设置 → 插件 → Magpie」选择 5、10、20 或 30 秒。打开面板时，今日未筛选用量和当前活动每 10 秒检查一次，筛选用量和已保存的额度快照缓存 60 秒。点击「立即刷新」会向 Magpie 查询当前额度，并通过共享缓存更新当前视图和状态栏。各供应商产生新额度读数的时间由供应商决定。
+收起面板后，只有状态栏继续轮询，默认每 10 秒一次。可在「设置 → 插件 → Magpie」选择 5、10、20 或 30 秒。打开面板时，今日未筛选用量和当前活动每 10 秒检查一次，筛选用量缓存 60 秒；剩余额度会先显示已保存快照，并在面板打开期间每 60 秒后台向 Magpie 查询一次最新额度，收起面板后立即停止。点击「立即刷新」会立即更新当前视图、额度和状态栏。各供应商产生新额度读数的时间由供应商决定。
 
 ## 开发与发布
 

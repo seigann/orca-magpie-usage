@@ -19,6 +19,7 @@ export default async function activate(orca) {
     revision = 0,
     stopped = false;
   let lastStatus = '';
+  let lastTickError = '';
   let lastSavedLocale;
   let sequence = Promise.resolve(),
     environments = [],
@@ -40,9 +41,9 @@ export default async function activate(orca) {
     sequence = done.catch(() => {});
     return done;
   }
-  async function status(text, tooltip) {
+  async function status(text, tooltip, tone = 'neutral') {
     if (stopped) return;
-    const args = { id: 'magpie', text, tooltip, tone: 'neutral' };
+    const args = { id: 'magpie', text, tooltip, tone };
     const signature = JSON.stringify(args);
     if (signature === lastStatus) return;
     lastStatus = signature;
@@ -68,6 +69,7 @@ export default async function activate(orca) {
       publishedToday !== snapshot
     ) {
       publishedToday = snapshot;
+      lastTickError = '';
       const { text, tooltip } = statusReading(displayName(h), snapshot.data.rows);
       void status(text, tooltip);
       post('monitor.today', { id: h.id, revision, updatedAt: snapshot.updated });
@@ -76,25 +78,39 @@ export default async function activate(orca) {
   }
   async function tick(token) {
     const h = host();
-    if (!h || stopped || revision !== token) return;
+    if (!h?.origin || stopped || revision !== token) return;
     try {
       await read(h, today, seconds * 1000);
     } catch (e) {
       if (!stopped && revision === token) {
         publishedToday = undefined;
-        await status(displayName(h) + t('statusBar.disconnected'), e.message);
+        lastTickError = e.message;
+        await status(displayName(h) + t('statusBar.disconnected'), e.message, 'warning');
       }
     }
     if (!stopped && revision === token) timer = setTimeout(() => void tick(token), seconds * 1000);
+  }
+  function refreshStatusBar() {
+    const h = host();
+    if (!h) return status('Magpie', configError || t('host.configure'), configError ? 'warning' : 'neutral');
+    if (!h.origin)
+      return status(displayName(h) + t('statusBar.disconnected'), t('connection.setupHint'), 'warning');
+    if (publishedToday) {
+      const { text, tooltip } = statusReading(displayName(h), publishedToday.data.rows);
+      return status(text, tooltip);
+    }
+    if (lastTickError) return status(displayName(h) + t('statusBar.disconnected'), lastTickError, 'warning');
   }
   function restart() {
     clearTimeout(timer);
     revision++;
     publishedToday = undefined;
+    lastTickError = '';
     cache.cancelPending();
     post('monitor.changed', { revision });
-    if (host()) void tick(revision);
-    else void status('Magpie', configError || t('host.configure'));
+    const h = host();
+    if (h?.origin) void tick(revision);
+    else void refreshStatusBar();
   }
   async function configure(refreshHosts = false) {
     const settings = await orca.settings.get();
@@ -106,6 +122,7 @@ export default async function activate(orca) {
     if (refreshHosts || Date.now() - discoveryTime > 30000) {
       try {
         const result = await runOrca(['environment', 'list']);
+        if (!Array.isArray(result?.environments)) throw Error(t('error.hostDiscovery'));
         environments = result.environments;
         discoveryFailed = false;
       } catch {
@@ -133,7 +150,17 @@ export default async function activate(orca) {
     if (!h || h.id !== input?.id || revision !== input.revision) throw Error(t('error.selectHost'));
     return h;
   }
-  orca.commands.register('open-monitor', openPanel);
+  orca.commands.register('open-monitor', async () => {
+    try {
+      await openPanel();
+    } catch (e) {
+      if (orca.host.has?.('commands.run')) {
+        await orca.host.call('commands.run', { action: 'sidebar.right.toggle' });
+        return;
+      }
+      throw e;
+    }
+  });
   orca.panels.handle('monitor.config', (input) =>
     serialize(async () => {
       const preferred = input?.locale;
@@ -146,10 +173,7 @@ export default async function activate(orca) {
         }
       }
       await configure(input?.refreshHosts === true);
-      if (changed && host() && publishedToday) {
-        const { text, tooltip } = statusReading(displayName(host()), publishedToday.data.rows);
-        await status(text, tooltip);
-      }
+      if (changed) await refreshStatusBar();
       return snapshot();
     }),
   );
@@ -173,11 +197,10 @@ export default async function activate(orca) {
     serialize(async () => {
       const current = target(input),
         h = editedConnection(current, input);
-      const rows = JSON.parse((await orca.settings.get()).servers || '[]').filter((r) => r.id !== h.id);
-      rows.push({ id: h.id, url: h.url, web: h.web });
-      const key = await connectionKey(h, input);
-      if (key) await orca.secrets.set(secretName(h), key);
-      else if (input.clearKey) await orca.secrets.delete(secretName(h));
+      const rows = overrides((await orca.settings.get()).servers).filter((r) => r.id !== h.id);
+      if (h.url || h.web) rows.push({ id: h.id, url: h.url, web: h.web });
+      if (input.clearKey) await orca.secrets.delete(secretName(h));
+      else if (input.key) await orca.secrets.set(secretName(h), input.key);
       await orca.settings.set('servers', JSON.stringify(rows));
       cache.clear(current.id);
       const prev = revision;
@@ -190,7 +213,7 @@ export default async function activate(orca) {
     const h = target(input);
     const { period, agent, parts, mode = 'auto' } = input;
     if (
-      !['auto', 'refresh', 'cached'].includes(mode) ||
+      !['auto', 'live', 'refresh', 'cached'].includes(mode) ||
       !['today', '7d', '30d'].includes(period) ||
       typeof agent !== 'string' ||
       agent.length > 120 ||

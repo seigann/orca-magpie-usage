@@ -57,13 +57,13 @@ export function createQuotaView() {
     const date = new Date(at);
     const formatted = resetDate(at);
     const time = el('time', 'quota-reset', t('reset.at', { time: formatted.slice(0, 16) }));
-    time.append(
-      el(
-        'span',
-        'quota-countdown',
-        t('reset.countdown', { remaining: resetCountdown(at - Date.now()) }),
-      ),
+    const countdown = el(
+      'span',
+      'quota-countdown',
+      t('reset.countdown', { remaining: resetCountdown(at - Date.now()) }),
     );
+    countdown.dataset.resetsAt = String(at);
+    time.append(countdown);
     time.dateTime = date.toISOString();
     time.title = formatted;
     return time;
@@ -92,7 +92,7 @@ export function createQuotaView() {
         : w.balance != null
           ? [w.balance, w.unit].filter((v) => v != null).join(' ')
           : w.display;
-      if (value && String(value).trim().toLowerCase() !== 'unknown')
+      if (value != null && String(value).trim() !== '' && String(value).trim().toLowerCase() !== 'unknown')
         header.append(el('b', 'quota-value', value));
       else if (!w.resetsAt && !Number.isFinite(w.limit)) return null;
     }
@@ -111,12 +111,14 @@ export function createQuotaView() {
     if (detail.childElementCount) row.append(detail);
     return row;
   }
-  function quotaCard(account) {
-    const name = account.accountLabel || account.name || account.provider || t('quota.account');
+  function accountName(account) {
+    return account.accountLabel || account.name || account.provider || t('quota.account');
+  }
+  function quotaCard(account, windows) {
+    const name = accountName(account);
     const card = el('div', 'quota-card');
     const label = el('strong', 'quota-account', name);
     label.title = name;
-    const windows = (account.windows || []).map((w) => quotaWindow(name, w)).filter(Boolean);
     const firstWindow = windows[0];
     const header =
       firstWindow?.querySelector('.quota-window-heading') || el('div', 'quota-window-heading');
@@ -136,7 +138,10 @@ export function createQuotaView() {
       card.append(el('small', 'quota-note', t('quota.previousReading')));
     }
     const readAt = account.asOf || account.readAt;
-    if (readAt) label.title += t('quota.lastReading') + readAt;
+    if (readAt) {
+      const parsed = Date.parse(readAt);
+      label.title += t('quota.lastReading') + (Number.isFinite(parsed) ? resetDate(parsed) : readAt);
+    }
     return card;
   }
   function drawQuotas() {
@@ -145,13 +150,15 @@ export function createQuotaView() {
     for (const account of accounts) {
       const key = JSON.stringify([account.provider, account.name]);
       if (!groups.has(key)) groups.set(key, []);
-      groups.get(key).push(account);
+      const name = accountName(account);
+      const windows = (account.windows || []).map((w) => quotaWindow(name, w)).filter(Boolean);
+      groups.get(key).push({ account, windows });
     }
     const toggle = $('quota-toggle');
 
     const hasDetails =
       groups.size > defaultQuotaCount ||
-      [...groups.values()].some((group) => group.some((account) => (account.windows || []).length > 3));
+      [...groups.values()].some((group) => group.some((item) => item.windows.length > 3));
     if (!hasDetails) showAllQuotas = false;
     toggle.hidden = !hasDetails;
     toggle.textContent = showAllQuotas ? t('action.collapse') : t('action.details');
@@ -167,7 +174,7 @@ export function createQuotaView() {
     const sections = [];
     for (const group of groups.values()) {
       if (!showAllQuotas && sections.length === defaultQuotaCount) break;
-      const first = group[0];
+      const first = group[0].account;
       const box = el('div', 'quota-group'),
         head = el('div', 'quota-group-heading');
       const provider = first.name || first.provider || t('quota.account');
@@ -178,7 +185,7 @@ export function createQuotaView() {
         head.append(
           el('small', '', group.length > 1 ? t('quota.accounts', { n: group.length }) : first.plan),
         );
-      box.append(head, ...group.map(quotaCard));
+      box.append(head, ...group.map((item) => quotaCard(item.account, item.windows)));
       sections.push(box);
     }
     $('quotas').replaceChildren(...sections);
@@ -187,10 +194,20 @@ export function createQuotaView() {
     showAllQuotas = !showAllQuotas;
     drawQuotas();
   };
-  return (next, host) => {
+  function tickCountdowns() {
+    for (const node of $('quotas').querySelectorAll('.quota-countdown[data-resets-at]')) {
+      const at = Number(node.dataset.resetsAt);
+      if (Number.isFinite(at)) {
+        node.textContent = t('reset.countdown', { remaining: resetCountdown(at - Date.now()) });
+      }
+    }
+  }
+  const render = (next, host) => {
     if (selected !== host) showAllQuotas = false;
     quota = next;
     selected = host;
     drawQuotas();
   };
+  render.tickCountdowns = tickCountdowns;
+  return render;
 }

@@ -33,7 +33,7 @@ export class RequestCache {
     }
     entry.lastUsed = now;
     const previous = entry.pending;
-    const refresh = mode === 'refresh';
+    const refresh = mode === 'refresh' || mode === 'live';
     if (previous && (!refresh || entry.refreshing)) return previous;
     if (!refresh && entry.snapshot && !entry.stale && now - entry.fetchedAt < ttl) return entry.snapshot;
 

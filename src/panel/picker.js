@@ -63,9 +63,10 @@ export function createPicker(id, onSelect, onOpen) {
     }
     const options = [...menu.children],
       i = options.indexOf(document.activeElement);
+    if (!options.length) return;
     const index = {
       ArrowDown: (i + 1) % options.length,
-      ArrowUp: (i - 1 + options.length) % options.length,
+      ArrowUp: i <= 0 ? options.length - 1 : i - 1,
       Home: 0,
       End: options.length - 1,
     }[event.key];

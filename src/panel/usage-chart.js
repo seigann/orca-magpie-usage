@@ -38,6 +38,29 @@ export function chartBands(models, points, metric) {
   return { bands, remainders };
 }
 
+export function chartScale(peak, metric) {
+  if (!(peak > 0)) return 4;
+  if (metric === 'cost') {
+    const target = Math.max(peak, 0.004);
+    const power = 10 ** Math.floor(Math.log10(target / 4));
+    return 4 * power * ([1, 2, 2.5, 5, 10].find((m) => 4 * m * power >= target) || 10);
+  }
+  const target = Math.max(peak, 4);
+  const power = 10 ** Math.floor(Math.log10(target / 4));
+  const steps = power === 1 ? [1, 2, 3, 5, 10] : [1, 2, 2.5, 5, 10];
+  return 4 * power * (steps.find((m) => 4 * m * power >= target) || 10);
+}
+
+export function barTitle(detail, name, value, metric, costFormatter = money) {
+  const reading =
+    metric === 'cost'
+      ? costFormatter(value)
+      : metric === 'calls'
+        ? t('requests.count', { n: short(value) })
+        : short(value) + ' ' + t('metric.tokens');
+  return detail + ' · ' + name + ' · ' + reading;
+}
+
 export function createUsageChart() {
   let usage,
     shownPeriod = 'today',
@@ -130,8 +153,7 @@ export function createUsageChart() {
       }),
     );
     const peak = Math.max(0, ...points.map((p) => p[metric] || 0));
-    const power = peak ? 10 ** Math.floor(Math.log10(peak / 4)) : 1;
-    const scale = 4 * power * ([1, 2, 2.5, 5, 10].find((m) => 4 * m * power >= peak) || 10);
+    const scale = chartScale(peak, metric);
     function shape(tag, attrs, text, parent = svg) {
       const e = document.createElementNS(ns, tag);
       for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
@@ -139,7 +161,8 @@ export function createUsageChart() {
       parent.append(e);
       return e;
     }
-    const label = metric === 'cost' ? money : short;
+    const costFormatter = scale / 4 < 0.01 ? (v) => '$' + Number(v).toFixed(3) : money;
+    const label = metric === 'cost' ? costFormatter : short;
     for (let i = 0; i <= 4; i++) {
       const y = bottom - ((bottom - top) * i) / 4;
       shape('line', { x1: left, x2: width - right, y1: y, y2: y });
@@ -163,12 +186,7 @@ export function createUsageChart() {
           height,
           fill: colorById.get(band.id),
         });
-        shape(
-          'title',
-          {},
-          stamp.detail + ' · ' + band.name + ' · ' + format(value) + ' ' + t(metricNames[metric]),
-          bar,
-        );
+        shape('title', {}, barTitle(stamp.detail, band.name, value, metric, costFormatter), bar);
       }
     });
     $('plot').replaceChildren(svg);
