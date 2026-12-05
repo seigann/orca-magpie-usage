@@ -3,7 +3,7 @@
   "id": "magpie-usage",
   "name": "Magpie",
   "description": "在 Orca 状态栏查看最近一次请求的模型、输出速度、首字耗时和总耗时。点击状态栏打开侧栏，切换主机即可查看该主机的模型用量、费用和剩余额度。",
-  "version": "0.2.26",
+  "version": "0.2.27",
   "engines": {
     "orca": ">=1.4.290"
   },
