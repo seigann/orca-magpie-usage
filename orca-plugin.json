@@ -2,7 +2,7 @@
   "manifestVersion": 2,
   "id": "magpie-usage",
   "name": "Magpie",
-  "description": "Monitor model usage, remaining quotas, and recent requests.",
+  "description": "在 Orca 状态栏查看最近一次请求的模型、输出速度、首字耗时和总耗时。点击状态栏打开侧栏，切换主机即可查看该主机的模型用量、费用和剩余额度。",
   "version": "0.2.26",
   "engines": {
     "orca": ">=1.4.290"
@@ -82,5 +82,21 @@
   "author": {
     "name": "seigann",
     "url": "https://github.com/seigann"
-  }
+  },
+  "cover": {
+    "path": "assets/listing/cover.png",
+    "alt": "Magpie 侧栏显示模型用量与剩余额度，Orca 状态栏显示最近请求的模型、输出速度和耗时。"
+  },
+  "screenshots": [
+    {
+      "path": "assets/listing/usage.png",
+      "alt": "主机选择菜单旁的用量面板按模型显示费用、用量趋势和占比。",
+      "caption": "选择主机和时间范围，比较各模型的用量。"
+    },
+    {
+      "path": "assets/listing/requests.png",
+      "alt": "额度卡片显示剩余比例和重置时间，最近请求表列出模型、首字耗时、总耗时和输出速度。",
+      "caption": "上方显示剩余额度和重置时间，下方列出最近请求的耗时与速度。"
+    }
+  ]
 }

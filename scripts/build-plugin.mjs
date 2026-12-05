@@ -1,5 +1,5 @@
 import { build, transform } from 'esbuild';
-import { copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { copyFile, cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
@@ -24,7 +24,8 @@ await Promise.all([
     path.join(output, 'panel.html'),
     html.replace(stylesheet, () => '<style>' + compactStyles + '</style>'),
   ),
-  ...['orca-plugin.json', 'LICENSE', 'THIRD_PARTY_NOTICES.txt', 'README.md', 'README.zh-CN.md']
+  cp(path.join(root, 'assets/listing'), path.join(directory, 'assets/listing'), { recursive: true }),
+  ...['orca-plugin.json', 'LICENSE', 'THIRD_PARTY_NOTICES.txt', 'README.md', 'README.en.md']
     .map(file => copyFile(path.join(root, file), path.join(directory, file))),
   build({
     entryPoints: [source('worker.js')],

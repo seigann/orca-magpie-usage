@@ -1,0 +1,56 @@
+# Magpie Usage for Orca
+
+[简体中文](README.md) · English
+
+See the model, output speed in token/s, time to first token, and total duration of the latest request on your selected Magpie server, right in Orca’s status bar. Click it to open the sidebar. You can compare usage by model, check account quotas and reset times, and inspect the 30 most recent requests.
+
+## Install
+
+Use Orca 1.4.290 or later. Download **magpie-usage-vX.Y.Z.zip** from the [latest GitHub Release](https://github.com/seigann/orca-magpie-usage/releases/latest) and extract it. In the directory containing `orca-plugin.json`, run `orca plugin install "$PWD"` and review Orca’s trusted-worker prompt. Open the monitor from its gauge icon in the status bar.
+
+One installation includes English and Simplified Chinese. The panel follows **Orca Settings → Appearance → Language**. The native sidebar tab is named **Magpie** in both languages. The status bar uses the system locale until the panel opens and syncs the Orca language.
+
+## Connect a server
+
+1. Open the monitor from the status bar and select **Local** or a server paired under **Remote Orca Servers**. Opening the server selector refreshes the list. The status bar remembers the selected machine.
+2. On your own computer the plugin tries `http://127.0.0.1:3425` automatically. If the readings appear, setup is complete. For a paired server, the plugin tries a suggested address when available. If it needs a different address, open **Connection settings** and enter the Magpie API base URL reachable **from your desktop**, including its port. An existing port forward also works.
+3. For a remote gateway, enable network sharing in Magpie and enter a **read-only gateway key** with access to the monitoring data you want. Use HTTPS or an encrypted network such as Tailscale or a VPN. Choose **Save**. **Test connection** is optional and checks usage access. If usage works but quotas are denied, check quota sharing and the key’s permissions in Magpie.
+
+Orca stores each key in its encrypted secret store for the selected machine and service URL. Leave the key field blank to reuse the saved key for that address.
+
+To use the **↗** shortcut, paste the full dashboard link into **Advanced options → Separate web URL**. Links such as `https://magpie.example/?view=usage` are supported. On first click, the arrow opens this setting if the web URL is empty.
+
+## Read the monitor
+
+[View screenshots of the Chinese interface](README.md#查看数据)
+
+| View | What it shows |
+| --- | --- |
+| Status bar | The latest request today, even when the panel has a filter. The two times are time to first token and total duration. A dash means Magpie has no reading for that metric. |
+| Usage | Choose today, 7 days, or 30 days and filter by agent. Switch the chart between tokens, cost, and requests to compare models. The previous result stays visible while a new filter loads. |
+| Remaining quota | Read each account’s remaining percentage or balance and its next reset time, when available. **Last known reading** identifies a retained reading. |
+| Recent requests | Up to 30 requests in the selected range, including model, time to first token, total duration, and output speed. |
+
+The usage periods and chart axis follow the selected Magpie server’s reporting time. Hover a bar to see its UTC offset. Request timestamps and quota reset times use your desktop time.
+
+With the panel closed, only the status bar polls. Its default interval is 10 seconds. Choose 5, 10, 20, or 30 seconds under **Settings → Plugins → Magpie**. The open panel checks today’s unfiltered usage and current activity every 10 seconds. Filtered usage and saved quota snapshots are cached for 60 seconds. **Refresh now** requests the current quota from Magpie and refreshes the selected view and the status bar through their shared cache. Each provider determines when a new quota reading becomes available.
+
+## Develop and release
+
+With Node.js 22 or later, run these commands from the repository root.
+
+```sh
+npm ci
+npm test
+npm run build
+orca plugin validate dist/magpie-usage
+orca plugin install dist/magpie-usage
+```
+
+Edit the worker, panel and translations in `src/`. The build writes one installable directory to `dist/magpie-usage/`. Every CI run tests the source, validates that package and uploads it as **magpie-usage**.
+
+To publish, set a new version in `orca-plugin.json`, then run **Build and validate** on `main` with **Publish the validated package** enabled. CI creates a release commit containing the validated package at its root and pushes a new `vX.Y.Z` tag to that commit. CI attaches the same bilingual ZIP to the GitHub Release, checks the download, and publishes it. Source stays on `main`. Add the `orca-plugin` topic to the public repository for catalog discovery. Once a version is published, install it with `orca plugin install seigann/orca-magpie-usage`. [Orca catalog submission](https://orca.dev/plugins/add)
+
+## License
+
+[MIT license](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.txt)
