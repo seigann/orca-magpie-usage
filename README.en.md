@@ -4,6 +4,8 @@
 
 See the model, output speed in token/s, time to first token, and total duration of the latest request on your selected Magpie server, right in Orca’s status bar. Click it to open the sidebar. You can compare usage by model, check account quotas and reset times, and inspect the 30 most recent requests.
 
+![Orca’s status bar shows the latest model, token rate, and latency. The Magpie sidebar shows usage and remaining quota.](assets/listing/en/cover.png)
+
 ## Install
 
 Use Orca 1.4.290 or later. Run `orca plugin install seigann/orca-magpie-usage` or enter `seigann/orca-magpie-usage` under **Settings → Plugins → Install from Git** (or download **magpie-usage-vX.Y.Z.zip** from the [latest GitHub Release](https://github.com/seigann/orca-magpie-usage/releases/latest), extract it, and run `orca plugin install "$PWD"` in the directory containing `orca-plugin.json`) and review Orca’s trusted-worker prompt. Open the monitor from its gauge icon in the status bar.
@@ -22,7 +24,14 @@ To use the **↗** shortcut, paste the full dashboard link into **Advanced optio
 
 ## Read the monitor
 
-[View screenshots of the Chinese interface](README.md#查看数据)
+<details>
+<summary>View model usage, remaining quota, and recent requests</summary>
+
+![The server picker and a stacked chart of token usage by model for the selected day.](assets/listing/en/usage.png)
+
+![The account’s remaining quota and next reset, followed by recent requests with time to first token, total duration, and output speed.](assets/listing/en/requests.png)
+
+</details>
 
 | View | What it shows |
 | --- | --- |
