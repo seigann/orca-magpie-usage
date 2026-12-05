@@ -1,0 +1,124 @@
+name: Build and validate
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the validated package as the manifest version
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    outputs:
+      artifact_id: ${{ steps.package.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: plugin
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: plugin/package-lock.json
+      - name: Test and build the bilingual plugin
+        working-directory: plugin
+        run: |
+          npm ci
+          npm test
+          npm run build
+      - name: Check out Orca validator
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: stablyai/orca
+          # Pinned to the validator used by the official stablyai/orca-plugins catalog.
+          ref: 88880fca7a49a39600008bfbea9bde5e45b84992
+          path: orca
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: orca/package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: orca/pnpm-lock.yaml
+      - name: Validate the installable plugin
+        working-directory: orca
+        run: |
+          pnpm install --frozen-lockfile --ignore-scripts
+          pnpm run build:packages
+          pnpm validate:plugin ../plugin/dist/magpie-usage
+      - id: package
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: magpie-usage
+          if-no-files-found: error
+          path: plugin/dist/magpie-usage/
+
+  publish:
+    if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main'
+    concurrency: publish-magpie-release
+    needs: validate
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Download and verify the validated ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_ID: ${{ needs.validate.outputs.artifact_id }}
+        run: |
+          endpoint="repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID"
+          digest=$(gh api "$endpoint" --jq .digest)
+          [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+          archive="$RUNNER_TEMP/magpie-usage.zip"
+          gh api "$endpoint/zip" > "$archive"
+          echo "${digest#sha256:}  $archive" | sha256sum --check --status
+          unzip -q "$archive" -d "$RUNNER_TEMP/magpie-package"
+      - name: Tag the package and publish the Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          package="$RUNNER_TEMP/magpie-package"
+          tag="v$(jq -er '.version' "$package/orca-plugin.json")"
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          export GIT_INDEX_FILE="$RUNNER_TEMP/magpie-release.index"
+          git read-tree --empty
+          git --work-tree="$package" add --all -- .
+          tree=$(git write-tree)
+          if [[ -n "$(git ls-remote --tags origin "refs/tags/$tag")" ]]; then
+            git fetch --no-tags origin "refs/tags/$tag"
+            [[ "$(git rev-parse 'FETCH_HEAD^{tree}')" == "$tree" ]]
+          else
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            release=$(git commit-tree "$tree" -p "$GITHUB_SHA" -m "Release $tag")
+            git push origin "${release}:refs/tags/${tag}"
+          fi
+
+          asset="magpie-usage-$tag.zip"
+          mv "$RUNNER_TEMP/magpie-usage.zip" "$RUNNER_TEMP/$asset"
+          if ! gh release view "$tag" --json id >/dev/null 2>&1; then
+            gh release create "$tag" --verify-tag --draft --title "Magpie Usage $tag" \
+              --notes "Download $asset for Orca. One installation includes English and Simplified Chinese."
+          fi
+          if ! gh release view "$tag" --json assets --jq '.assets[].name' | grep -Fxq "$asset"; then
+            gh release upload "$tag" "$RUNNER_TEMP/$asset"
+          fi
+          gh release download "$tag" --pattern "$asset" --dir "$RUNNER_TEMP/verify-release"
+          cmp "$RUNNER_TEMP/$asset" "$RUNNER_TEMP/verify-release/$asset"
+          if [[ "$(gh release view "$tag" --json isDraft --jq .isDraft)" == true ]]; then
+            gh release edit "$tag" --draft=false
+          fi

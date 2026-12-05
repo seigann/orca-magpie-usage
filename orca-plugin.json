@@ -1,0 +1,86 @@
+{
+  "manifestVersion": 2,
+  "id": "magpie-usage",
+  "name": "Magpie",
+  "description": "Monitor model usage, remaining quotas, and recent requests.",
+  "version": "0.2.26",
+  "engines": {
+    "orca": ">=1.4.290"
+  },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "runtime/worker.mjs",
+  "contributes": {
+    "panels": [
+      {
+        "id": "monitor",
+        "title": "Magpie",
+        "icon": "gauge",
+        "entry": "runtime/panel.html",
+        "ui": "html"
+      }
+    ],
+    "commands": [
+      {
+        "id": "open-monitor",
+        "title": "Magpie",
+        "when": "workspace"
+      }
+    ],
+    "statusBarItems": [
+      {
+        "id": "magpie",
+        "icon": "gauge",
+        "text": "Magpie",
+        "tooltip": "Magpie",
+        "command": "open-monitor"
+      }
+    ],
+    "settings": [
+      {
+        "key": "statusInterval",
+        "type": "integer",
+        "title": "Status bar refresh interval",
+        "default": 10,
+        "enum": [
+          5,
+          10,
+          20,
+          30
+        ],
+        "enumLabels": [
+          "5 s",
+          "10 s",
+          "20 s",
+          "30 s"
+        ]
+      },
+      {
+        "key": "servers",
+        "type": "string",
+        "title": "Server connections",
+        "multiline": true,
+        "default": "[]",
+        "placeholder": "[]",
+        "description": "Open Connection settings in the Magpie panel to configure a server."
+      }
+    ]
+  },
+  "capabilities": [
+    {
+      "kind": "settings:own"
+    },
+    {
+      "kind": "storage:own"
+    },
+    {
+      "kind": "secrets:own"
+    }
+  ],
+  "license": "MIT",
+  "repository": "https://github.com/seigann/orca-magpie-usage",
+  "author": {
+    "name": "seigann",
+    "url": "https://github.com/seigann"
+  }
+}
