@@ -25,7 +25,7 @@ await Promise.all([
     html.replace(stylesheet, () => '<style>' + compactStyles + '</style>'),
   ),
   cp(path.join(root, 'assets/listing'), path.join(directory, 'assets/listing'), { recursive: true }),
-  ...['orca-plugin.json', 'LICENSE', 'THIRD_PARTY_NOTICES.txt', 'README.md', 'README.en.md']
+  ...['orca-plugin.json', 'LICENSE', 'THIRD_PARTY_NOTICES.txt', 'README.md', 'README.zh-CN.md']
     .map(file => copyFile(path.join(root, file), path.join(directory, file))),
   build({
     entryPoints: [source('worker.js')],

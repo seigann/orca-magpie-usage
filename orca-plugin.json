@@ -2,8 +2,8 @@
   "manifestVersion": 2,
   "id": "magpie-usage",
   "name": "Magpie Usage",
-  "description": "在 Orca 状态栏查看最近一次请求的模型、输出速度、首字耗时和总耗时。点击状态栏打开侧栏，切换主机即可查看模型用量、缓存命中率、剩余额度与进行中的请求。",
-  "version": "0.2.28",
+  "description": "See the latest request's model, output speed, time to first token, and duration in Orca's status bar. Open the sidebar to switch servers for model usage, cache hit rate, quotas, and active requests.",
+  "version": "0.2.29",
   "engines": {
     "orca": ">=1.4.290"
   },
@@ -85,18 +85,18 @@
   },
   "cover": {
     "path": "assets/listing/cover.png",
-    "alt": "Magpie 侧栏显示模型用量与剩余额度，Orca 状态栏显示最近请求的模型、输出速度和耗时。"
+    "alt": "Orca's status bar shows the latest request's model, output speed, and latency. The Magpie sidebar shows model usage and remaining quota."
   },
   "screenshots": [
     {
       "path": "assets/listing/usage.png",
-      "alt": "主机选择菜单旁的用量面板按模型显示费用、用量趋势和占比。",
-      "caption": "选择主机和时间范围，比较各模型的用量。"
+      "alt": "The server picker and usage panel displaying cost, usage trends, and breakdown by model.",
+      "caption": "Switch servers and time ranges to compare usage by model."
     },
     {
       "path": "assets/listing/requests.png",
-      "alt": "额度卡片显示剩余比例和重置时间，最近请求表列出模型、首字耗时、总耗时和输出速度。",
-      "caption": "上方显示剩余额度和重置时间，下方列出最近请求的耗时与速度。"
+      "alt": "Quota cards show remaining percentage and reset time, followed by recent requests with model, time to first token, total duration, and output speed.",
+      "caption": "Check remaining quota and reset time above, and recent request latency and speed below."
     }
   ]
 }

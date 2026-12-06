@@ -1,52 +1,52 @@
-# Orca 的 Magpie 用量面板
+# Magpie Usage for Orca
 
-简体中文 · [English](README.en.md)
+English · [简体中文](README.zh-CN.md)
 
-在 Orca 底栏查看所选 Magpie 服务器最近一次请求的模型、输出速度（token/s）、首字耗时和总耗时。点击底栏即可打开侧栏，比较各模型用量、查看账户剩余额度及重置时间，或检查最近 30 条请求。
+See the model, output speed in token/s, time to first token, and total duration of the latest request on your selected Magpie server, right in Orca’s status bar. Click it to open the sidebar. You can compare usage by model, check account quotas and reset times, and inspect the 30 most recent requests.
 
-![Magpie 在 Orca 状态栏显示最近请求的模型、速度与耗时，右侧面板展示用量和剩余额度。](assets/listing/cover.png)
+![Orca’s status bar shows the latest model, token rate, and latency. The Magpie sidebar shows usage and remaining quota.](assets/listing/cover.png)
 
-## 安装
+## Install
 
-使用 Orca 1.4.290 或更高版本。运行 `orca plugin install seigann/orca-magpie-usage` 安装，或在 Orca 桌面版「设置 → 插件 → Install from Git」填入 `seigann/orca-magpie-usage`（也可从[最新 GitHub Release](https://github.com/seigann/orca-magpie-usage/releases/latest) 下载 **magpie-usage-vX.Y.Z.zip** 并解压，在含有 `orca-plugin.json` 的目录运行 `orca plugin install "$PWD"`），按提示确认 trusted-worker 权限。点击底栏仪表图标即可打开面板。
+Use Orca 1.4.290 or later. Run `orca plugin install seigann/orca-magpie-usage` or enter `seigann/orca-magpie-usage` under **Settings → Plugins → Install from Git** (or download **magpie-usage-vX.Y.Z.zip** from the [latest GitHub Release](https://github.com/seigann/orca-magpie-usage/releases/latest), extract it, and run `orca plugin install "$PWD"` in the directory containing `orca-plugin.json`) and review Orca’s trusted-worker prompt. Open the monitor from its gauge icon in the status bar.
 
-一次安装包含简体中文和英文。面板跟随「Orca 设置 → 外观 → 语言」，两种语言下的侧栏标签都叫 **Magpie**。底栏首次打开面板前使用系统语言，之后使用面板同步的 Orca 语言。
+One installation includes English and Simplified Chinese. The panel follows **Orca Settings → Appearance → Language**. The native sidebar tab is named **Magpie** in both languages. The status bar uses the system locale until the panel opens and syncs the Orca language.
 
-## 连接服务器
+## Connect a server
 
-1. 点击底栏打开面板，选择「本机」或已在 Orca 的 Remote Orca Servers 中配对的服务器。展开主机选择器会刷新列表，底栏会记住选中的机器。
-2. 本机默认尝试 `http://127.0.0.1:3425`。如果已经看到读数，配置就完成了。选择远程主机时，有建议地址就会自动尝试；需要改地址时，打开「连接设置」，填写**从桌面能访问**的 Magpie API 服务地址和端口。已有端口转发的本机地址也可以使用。
-3. 连接远程网关时，在 Magpie 启用网络共享，填写有权读取所需监控数据的**只读网关密钥**，点击「保存」。远程连接请使用 HTTPS 或 Tailscale、VPN 等加密网络。「测试连接」可选，只验证能否读取用量。如果能看到用量，但额度被拒绝，请检查 Magpie 的额度共享设置和密钥权限。
+1. Open the monitor from the status bar and select **Local** or a server paired under **Remote Orca Servers**. Opening the server selector refreshes the list. The status bar remembers the selected machine.
+2. On your own computer the plugin tries `http://127.0.0.1:3425` automatically. If the readings appear, setup is complete. For a paired server, the plugin tries a suggested address when available. If it needs a different address, open **Connection settings** and enter the Magpie API base URL reachable **from your desktop**, including its port. An existing port forward also works.
+3. For a remote gateway, enable network sharing in Magpie and enter a **read-only gateway key** with access to the monitoring data you want. Use HTTPS or an encrypted network such as Tailscale or a VPN. Choose **Save**. **Test connection** is optional and checks usage access. If usage works but quotas are denied, check quota sharing and the key’s permissions in Magpie.
 
-Orca 按所选机器和服务地址加密保存密钥。密钥栏留空会沿用该地址已保存的密钥。
+Orca stores each key in its encrypted secret store for the selected machine and service URL. Leave the key field blank to reuse the saved key for that address.
 
-要使用 **↗** 打开网页，可在「高级选项 → 单独的网页地址」粘贴完整的管理页链接，支持 `https://magpie.example/?view=usage` 这样的地址。未设置时，第一次点箭头会定位到这个输入框。
+To use the **↗** shortcut, paste the full dashboard link into **Advanced options → Separate web URL**. Links such as `https://magpie.example/?view=usage` are supported. On first click, the arrow opens this setting if the web URL is empty.
 
-## 查看数据
+## Read the monitor
 
 <details>
-<summary>查看模型用量、剩余额度和最近请求的截图</summary>
+<summary>View model usage, remaining quota, and recent requests</summary>
 
-![切换主机和时间范围后，按模型查看用量分布。](assets/listing/usage.png)
+![The server picker and a stacked chart of token usage by model for the selected day.](assets/listing/usage.png)
 
-![额度卡片显示下次重置时间，请求表显示首字耗时、总耗时和输出速度。](assets/listing/requests.png)
+![The account’s remaining quota and next reset, followed by recent requests with time to first token, total duration, and output speed.](assets/listing/requests.png)
 
 </details>
 
-| 位置 | 显示内容 |
+| View | What it shows |
 | --- | --- |
-| 状态栏 | 今天最新一条请求，独立于面板筛选。斜线前后分别是首字耗时和总耗时。短横线表示 Magpie 没有该项读数。 |
-| 用量 | 可选今天、7 日、30 日，也可按 Agent 筛选。总览分三列展示 Token（输入/输出与缓存命中率）、费用与失败请求数、平均输出速度与首字耗时；切换 Token、费用或请求数可比较各模型。切换筛选时会先保留原数据，等新结果返回后再替换。 |
-| 剩余额度 | 按账户显示可用的剩余百分比或余额，以及下次重置的具体时间。折叠态优先露出低额度账户（≤ 25%）；「上次读数」表示 Magpie 保留的历史读数。 |
-| 最近请求 | 顶部置顶当前进行中的请求（模型、Agent、阶段与已耗时），下方展示所选范围内最近 30 条请求，可查看模型、首字耗时、总耗时和输出速度。 |
+| Status bar | The latest request today, even when the panel has a filter. The two times are time to first token and total duration. A dash means Magpie has no reading for that metric. |
+| Usage | Choose today, 7 days, or 30 days and filter by agent. Overview cards show tokens (non-cached input/output and cache hit rate), cost and failed request count, and average output speed with average time to first token. Switch the chart between tokens, cost, and requests to compare models. The previous result stays visible while a new filter loads. |
+| Remaining quota | Read each account’s remaining percentage or balance and its next reset time, when available. Collapsed view prioritizes low-quota accounts (≤ 25%). **Last known reading** identifies a retained reading. |
+| Recent requests | Active requests appear at the top with their model, agent, phase, and elapsed time, followed by up to 30 recent requests in the selected range with time to first token, total duration, and output speed. |
 
-用量周期与图表横轴使用所选 Magpie 服务器的统计时区，悬停柱形可查看 UTC 偏移。请求时间和额度重置时间按桌面时区显示。
+The usage periods and chart axis follow the selected Magpie server’s reporting time. Hover a bar to see its UTC offset. Request timestamps and quota reset times use your desktop time.
 
-收起面板后，只有状态栏继续轮询，默认每 10 秒一次。可在「设置 → 插件 → Magpie Usage」选择 5、10、20 或 30 秒。打开面板时，今日未筛选用量和当前活动每 10 秒检查一次，筛选用量缓存 60 秒；剩余额度会先显示已保存快照，并在面板打开期间每 60 秒后台向 Magpie 查询一次最新额度，收起面板后立即停止。点击「立即刷新」会立即更新当前视图、额度和状态栏。各供应商产生新额度读数的时间由供应商决定。
+With the panel closed, only the status bar polls. Its default interval is 10 seconds. Choose 5, 10, 20, or 30 seconds under **Settings → Plugins → Magpie Usage**. The open panel checks today’s unfiltered usage and current activity every 10 seconds, and caches filtered usage for 60 seconds. Remaining quota shows the saved snapshot immediately and requests a live quota reading from Magpie in the background every 60 seconds while the panel is open, stopping as soon as the panel closes. **Refresh now** immediately refreshes the selected view, quotas, and status bar through their shared cache. Each provider determines when a new quota reading becomes available.
 
-## 开发与发布
+## Develop and release
 
-使用 Node.js 22 或更高版本，在仓库根目录运行以下命令。
+With Node.js 22 or later, run these commands from the repository root.
 
 ```sh
 npm ci
@@ -56,10 +56,10 @@ orca plugin validate dist/magpie-usage
 orca plugin install dist/magpie-usage
 ```
 
-后台、面板和翻译的源码在 `src/`。构建生成一个可安装目录 `dist/magpie-usage/`。每次 CI 运行都会测试源码、验证安装包，并将其上传为 **magpie-usage**。
+Edit the worker, panel and translations in `src/`. The build writes one installable directory to `dist/magpie-usage/`. Every CI run tests the source, validates that package and uploads it as **magpie-usage**.
 
-发布时，在 `orca-plugin.json` 中设置新版本号，从 `main` 手动运行 **Build and validate** 并勾选 **Publish the validated package**。CI 将已验证的安装包放在一个发布提交的根目录，并给它打上新的 `vX.Y.Z` 标签。CI 将同一个双语 ZIP 附到 GitHub Release，核对下载内容后发布。开发源码保留在 `main`。公开仓库添加 `orca-plugin` 主题后，Orca 市场即可发现该标签。发布后可直接运行 `orca plugin install seigann/orca-magpie-usage` 安装。[Orca 市场发布说明](https://orca.dev/plugins/add)
+To publish, set a new version in `orca-plugin.json`, then run **Build and validate** on `main` with **Publish the validated package** enabled. CI creates a release commit containing the validated package at its root and pushes a new `vX.Y.Z` tag to that commit. CI attaches the same bilingual ZIP to the GitHub Release, checks the download, and publishes it. Source stays on `main`. Add the `orca-plugin` topic to the public repository for catalog discovery. Once a version is published, install it with `orca plugin install seigann/orca-magpie-usage`. [Orca catalog submission](https://orca.dev/plugins/add)
 
-## 许可证
+## License
 
-[MIT 许可证](LICENSE) · [第三方许可说明](THIRD_PARTY_NOTICES.txt)
+[MIT license](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.txt)
