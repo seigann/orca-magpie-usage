@@ -51,7 +51,7 @@
   "error.url": "请填写完整的 HTTP(S) 地址，去掉用户名和密码、查询参数和片段（#）。",
   "error.webUrl": "请填写完整的 HTTP(S) 网页地址，去掉用户名和密码。",
   "host.addFirst": "请先添加服务器",
-  "host.configure": "在 Orca 设置 → 插件 → Magpie 配置服务器",
+  "host.configure": "在 Orca 设置 → 插件 → Magpie Usage 配置服务器",
   "host.local": "本机",
   "host.openWeb": "打开 Magpie 网页",
   "host.openWebTitle": "打开所选服务器的 Magpie 网页",
@@ -64,10 +64,17 @@
   "latency.total": "总耗时 ",
   "metric.cost": "费用",
   "metric.requests": "请求",
+  "metric.speed": "输出速度",
   "metric.tokens": "Token",
   "period.month": "30 日",
   "period.today": "今天",
   "period.week": "7 日",
+  "phase.connecting": "连接中",
+  "phase.queued": "排队中",
+  "phase.retrying": "重试中",
+  "phase.streaming": "输出中",
+  "phase.thinking": "思考中",
+  "phase.waiting": "等待首字",
   "picker.separator": "，",
   "quota.account": "账户",
   "quota.accounts": {
@@ -87,12 +94,18 @@
   "quota.unlimited": "无限",
   "quota.window": "配额",
   "refresh.updated": "更新于 {time}",
+  "requests.activePhase": "进行中",
   "requests.cache": "缓存读 / 写",
   "requests.count": {
     "one": "{n} 次请求",
     "other": "{n} 次请求"
   },
+  "requests.elapsed": "已耗时",
   "requests.empty": "所选范围暂无请求",
+  "requests.failedCount": {
+    "one": "{n} 次失败",
+    "other": "{n} 次失败"
+  },
   "requests.firstToken": "首字耗时",
   "requests.inProgress": {
     "one": "{n} 个请求进行中",
@@ -102,8 +115,17 @@
   "requests.list": "最近请求列表",
   "requests.localSession": "本地会话",
   "requests.model": "模型",
+  "requests.phase": "阶段",
   "requests.recent": "最近请求",
   "requests.rowCount": "{n} 条",
+  "requests.shortCount": {
+    "one": "{n} 次",
+    "other": "{n} 次"
+  },
+  "requests.shortFailed": {
+    "one": "{n} 失败",
+    "other": "{n} 失败"
+  },
   "requests.source": "来源",
   "requests.speed": "输出速度",
   "requests.status": "状态",
@@ -120,9 +142,15 @@
   "resource.active": "活动",
   "resource.quota": "额度",
   "resource.status": "状态栏",
+  "speed.avgFirst": "首字均 {time}",
+  "speed.avgFirstTitle": "首字平均 {time} · {n} 次计时",
   "speed.measured": "测得的输出速度",
   "speed.minimum": "输出速度下限",
   "speed.missing": "暂无有效测速",
+  "speed.timedCount": {
+    "one": "{n} 次计时",
+    "other": "{n} 次计时"
+  },
   "status.canceled": "已取消",
   "status.failed": "失败",
   "status.succeeded": "成功",
@@ -136,7 +164,10 @@
   "unit.milliseconds": " 毫秒",
   "unit.seconds": " 秒",
   "unit.tokenRate": " token/s",
+  "usage.cacheDetail": "缓存读 {read} · 写 {write}",
+  "usage.cacheHit": "缓存命中 {pct}%",
   "usage.heading": "用量",
+  "usage.ioBreakdown": "入 {in} · 出 {out}",
   "usage.period": "用量时间范围",
   "usage.priced": "已计价",
   "usage.showing": "暂显{period}",

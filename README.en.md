@@ -36,13 +36,13 @@ To use the **↗** shortcut, paste the full dashboard link into **Advanced optio
 | View | What it shows |
 | --- | --- |
 | Status bar | The latest request today, even when the panel has a filter. The two times are time to first token and total duration. A dash means Magpie has no reading for that metric. |
-| Usage | Choose today, 7 days, or 30 days and filter by agent. Switch the chart between tokens, cost, and requests to compare models. The previous result stays visible while a new filter loads. |
-| Remaining quota | Read each account’s remaining percentage or balance and its next reset time, when available. **Last known reading** identifies a retained reading. |
-| Recent requests | Up to 30 requests in the selected range, including model, time to first token, total duration, and output speed. |
+| Usage | Choose today, 7 days, or 30 days and filter by agent. Overview cards show tokens (non-cached input/output and cache hit rate), cost and failed request count, and average output speed with average time to first token. Switch the chart between tokens, cost, and requests to compare models. The previous result stays visible while a new filter loads. |
+| Remaining quota | Read each account’s remaining percentage or balance and its next reset time, when available. Collapsed view prioritizes low-quota accounts (≤ 25%). **Last known reading** identifies a retained reading. |
+| Recent requests | Active requests appear at the top with their model, agent, phase, and elapsed time, followed by up to 30 recent requests in the selected range with time to first token, total duration, and output speed. |
 
 The usage periods and chart axis follow the selected Magpie server’s reporting time. Hover a bar to see its UTC offset. Request timestamps and quota reset times use your desktop time.
 
-With the panel closed, only the status bar polls. Its default interval is 10 seconds. Choose 5, 10, 20, or 30 seconds under **Settings → Plugins → Magpie**. The open panel checks today’s unfiltered usage and current activity every 10 seconds, and caches filtered usage for 60 seconds. Remaining quota shows the saved snapshot immediately and requests a live quota reading from Magpie in the background every 60 seconds while the panel is open, stopping as soon as the panel closes. **Refresh now** immediately refreshes the selected view, quotas, and status bar through their shared cache. Each provider determines when a new quota reading becomes available.
+With the panel closed, only the status bar polls. Its default interval is 10 seconds. Choose 5, 10, 20, or 30 seconds under **Settings → Plugins → Magpie Usage**. The open panel checks today’s unfiltered usage and current activity every 10 seconds, and caches filtered usage for 60 seconds. Remaining quota shows the saved snapshot immediately and requests a live quota reading from Magpie in the background every 60 seconds while the panel is open, stopping as soon as the panel closes. **Refresh now** immediately refreshes the selected view, quotas, and status bar through their shared cache. Each provider determines when a new quota reading becomes available.
 
 ## Develop and release
 

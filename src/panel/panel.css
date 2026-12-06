@@ -81,6 +81,15 @@
 #orca-magpie .summary-stat .cost {
   color: var(--mp-green);
 }
+#orca-magpie .summary-stat .speed {
+  color: var(--mp-text);
+}
+#orca-magpie .summary-stat .speed-unit {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--mp-muted);
+  margin-left: 3px;
+}
 
 #orca-magpie .form-actions {
   justify-content: flex-end;
@@ -157,6 +166,38 @@
   line-height: 5px;
   font-weight: 700;
 }
+#orca-magpie .request-active {
+  background: color-mix(in srgb, var(--mp-series) 7%, transparent);
+}
+#orca-magpie [data-status='active'] .req-state {
+  color: var(--mp-series);
+  animation: mp-pulse 1.4s ease-in-out infinite;
+}
+#orca-magpie .req-agent {
+  color: var(--mp-muted);
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#orca-magpie .req-elapsed {
+  color: var(--mp-text);
+  font-size: 11px;
+}
+#orca-magpie .req-phase {
+  color: var(--mp-series);
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@keyframes mp-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
 #orca-magpie .req-header,
 #orca-magpie .req-model,
 #orca-magpie .req-details {
@@ -178,23 +219,27 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  #orca-magpie .refreshing svg {
+  #orca-magpie .refreshing svg,
+  #orca-magpie [data-status='active'] .req-state {
     animation: none;
   }
 }
 
 #orca-magpie .overview {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 0.85fr);
   padding: 5px 0 7px;
 }
 #orca-magpie .summary-stat {
   min-width: 0;
   text-align: left;
-  padding: 1px 10px;
+  padding: 1px 8px;
 }
 #orca-magpie .summary-stat:first-child {
   padding-left: 0;
+}
+#orca-magpie .summary-stat:last-child {
+  padding-right: 0;
 }
 #orca-magpie .summary-stat + .summary-stat {
   border-left: 1px solid var(--mp-border);
@@ -210,13 +255,18 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+#orca-magpie .summary-errors {
+  color: var(--mp-error);
+}
 #orca-magpie .summary-stat b {
   display: block;
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 600;
-  line-height: 1.45;
+  line-height: 1.4;
   font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 #orca-magpie #ranking {
   display: flex;
@@ -508,7 +558,7 @@
     padding-left: 0;
   }
   #orca-magpie .summary-stat b {
-    font-size: 17px;
+    font-size: 16px;
   }
   #orca-magpie #mp-body {
     padding-inline: 8px;

@@ -22,6 +22,7 @@ let generation = 0,
   configGeneration = 0,
   timer,
   quotaTimer,
+  activeTimer,
   lastLiveQuotaAt = 0,
   liveQuotaBusy = false,
   busy = false,
@@ -61,6 +62,14 @@ $('periods').onclick = (e) => {
   const b = e.target.closest('[data-period]');
   if (b) filter(b.dataset.period, agent);
 };
+function syncActiveTimer(active) {
+  if (active && !document.hidden) {
+    if (!activeTimer) activeTimer = setInterval(() => render.tickCountdowns(), 1000);
+  } else if (activeTimer) {
+    clearInterval(activeTimer);
+    activeTimer = undefined;
+  }
+}
 function paint(error = '') {
   const h = selected();
   const { emptyState, banner } = panelErrorLayout({
@@ -78,8 +87,11 @@ function paint(error = '') {
     $('empty-retry').disabled = refreshing;
     $('empty-settings').hidden = !emptyState.canConfigure;
     $('empty-state-actions').hidden = !emptyState.canRetry && !emptyState.canConfigure;
+    syncActiveTimer(false);
   } else {
     render(state, h?.id, shownPeriod, shownAgent);
+    const hasActive = (state.active?.data || []).some((r) => !shownAgent || r.agent === shownAgent);
+    syncActiveTimer(hasActive);
   }
   for (const b of $('periods').children) {
     b.setAttribute(
@@ -364,6 +376,7 @@ document.addEventListener('visibilitychange', () => {
     generation++;
     clearTimeout(timer);
     clearQuotaTimer();
+    syncActiveTimer(false);
     liveQuotaBusy = false;
   } else onConfig();
 });
@@ -373,6 +386,7 @@ window.addEventListener(
     generation++;
     clearTimeout(timer);
     clearQuotaTimer();
+    syncActiveTimer(false);
     liveQuotaBusy = false;
     for (const event of events) event.dispose();
   },

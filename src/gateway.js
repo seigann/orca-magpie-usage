@@ -31,6 +31,15 @@ export function compactUsage(u) {
   }));
   return {
     ...pick(u, 'bucket calls cost errors unpriced'),
+    input: u.input || 0,
+    output: u.output || 0,
+    cacheRead: u.cache_read || 0,
+    cacheWrite: u.cache_write || 0,
+    timed: u.timed || 0,
+    ttftMs: u.ttft_ms || 0,
+    decodeMs: u.decode_ms || 0,
+    decodeOut: u.decode_out || 0,
+    decodeN: u.decode_n || 0,
     tokens: tokens(u),
     agents: (u.agents || []).map((a) => pick(a, 'id name')),
     groups: { model: groups },

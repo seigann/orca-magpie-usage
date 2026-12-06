@@ -1,15 +1,18 @@
 import { t, locale } from '../i18n.js';
 import { $, el, empty } from './dom.js';
+import {
+  isQuotaPercent,
+  clampPercent,
+  accountNameOf,
+  periodLabelOf,
+  prioritizeQuotaAccounts,
+  prioritizeQuotaGroups,
+  selectCollapsedWindows,
+} from '../quota-helpers.js';
 export function createQuotaView() {
   const defaultQuotaCount = 3;
   let showAllQuotas = false;
   let selected, quota;
-  const isQuotaPercent = (w) =>
-    !w.unlimited && !w.text && w.balance == null && Number.isFinite(w.remaining);
-  const periodLabel = (w) =>
-    ({ '7 days': t('window.sevenDays'), Month: t('window.month'), Weekly: t('window.week'), '5 hours': t('window.fiveHours') })[w.name] ||
-    w.name ||
-    '';
   const resetClock = new Intl.DateTimeFormat(locale, {
     timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     year: 'numeric',
@@ -70,12 +73,14 @@ export function createQuotaView() {
   }
   function quotaWindow(name, w) {
     const row = el('div', 'quota-window');
-    const period = periodLabel(w) || t('quota.window');
+    const period = periodLabelOf(w) || t('quota.window');
     const header = el('div', 'quota-window-heading');
     header.append(el('span', 'quota-period', period));
     row.append(header);
+    let remaining = Infinity;
     if (isQuotaPercent(w)) {
-      const pct = Math.max(0, Math.min(100, w.remaining));
+      const pct = clampPercent(w.remaining);
+      remaining = pct;
       const label = t('quota.percent', { pct: Number(pct.toFixed(1)) });
       row.dataset.level = pct <= 10 ? 'critical' : pct <= 25 ? 'low' : 'normal';
       header.append(el('b', 'quota-percent', label));
@@ -109,22 +114,20 @@ export function createQuotaView() {
     const reset = quotaReset(w);
     if (reset) detail.append(reset);
     if (detail.childElementCount) row.append(detail);
-    return row;
-  }
-  function accountName(account) {
-    return account.accountLabel || account.name || account.provider || t('quota.account');
+    return { node: row, remaining };
   }
   function quotaCard(account, windows) {
-    const name = accountName(account);
+    const name = accountNameOf(account);
     const card = el('div', 'quota-card');
     const label = el('strong', 'quota-account', name);
     label.title = name;
-    const firstWindow = windows[0];
+    const shown = (showAllQuotas ? windows : selectCollapsedWindows(windows, 3)).map((item) => item.node);
+    const firstWindow = shown[0];
     const header =
       firstWindow?.querySelector('.quota-window-heading') || el('div', 'quota-window-heading');
     header.prepend(label);
     if (!firstWindow) card.append(header);
-    card.append(...(showAllQuotas ? windows : windows.slice(0, 3)));
+    card.append(...shown);
 
     if (account.balance != null && account.balance !== '') {
       const wallet = el('span', 'quota-wallet', t('quota.balance', { value: account.balance }));
@@ -150,9 +153,10 @@ export function createQuotaView() {
     for (const account of accounts) {
       const key = JSON.stringify([account.provider, account.name]);
       if (!groups.has(key)) groups.set(key, []);
-      const name = accountName(account);
+      const name = accountNameOf(account);
       const windows = (account.windows || []).map((w) => quotaWindow(name, w)).filter(Boolean);
-      groups.get(key).push({ account, windows });
+      const minRemaining = windows.reduce((low, w) => Math.min(low, w.remaining), Infinity);
+      groups.get(key).push({ account, windows, minRemaining });
     }
     const toggle = $('quota-toggle');
 
@@ -171,8 +175,15 @@ export function createQuotaView() {
       );
       return;
     }
+    const orderedGroups = prioritizeQuotaGroups(
+      [...groups.values()].map((items) => {
+        const sortedItems = prioritizeQuotaAccounts(items);
+        const minRemaining = sortedItems.reduce((low, item) => Math.min(low, item.minRemaining), Infinity);
+        return { items: sortedItems, minRemaining };
+      }),
+    );
     const sections = [];
-    for (const group of groups.values()) {
+    for (const { items: group } of orderedGroups) {
       if (!showAllQuotas && sections.length === defaultQuotaCount) break;
       const first = group[0].account;
       const box = el('div', 'quota-group'),

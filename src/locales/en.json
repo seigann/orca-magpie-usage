@@ -51,7 +51,7 @@
   "error.url": "Enter a full HTTP(S) URL without credentials, a query, or a fragment.",
   "error.webUrl": "Enter a full HTTP(S) dashboard URL without a username or password.",
   "host.addFirst": "Add a server first",
-  "host.configure": "Configure a server in Orca Settings → Plugins → Magpie",
+  "host.configure": "Configure a server in Orca Settings → Plugins → Magpie Usage",
   "host.local": "Local",
   "host.openWeb": "Open Magpie in browser",
   "host.openWebTitle": "Open Magpie for the selected server",
@@ -64,10 +64,17 @@
   "latency.total": "Total time: ",
   "metric.cost": "Cost",
   "metric.requests": "Requests",
+  "metric.speed": "Output speed",
   "metric.tokens": "Tokens",
   "period.month": "30 days",
   "period.today": "Today",
   "period.week": "7 days",
+  "phase.connecting": "Connecting",
+  "phase.queued": "Queued",
+  "phase.retrying": "Retrying",
+  "phase.streaming": "Streaming",
+  "phase.thinking": "Thinking",
+  "phase.waiting": "Waiting",
   "picker.separator": ", ",
   "quota.account": "Account",
   "quota.accounts": {
@@ -87,12 +94,18 @@
   "quota.unlimited": "Unlimited",
   "quota.window": "Quota",
   "refresh.updated": "Updated at {time}",
+  "requests.activePhase": "In progress",
   "requests.cache": "Cache read / write",
   "requests.count": {
     "one": "{n} request",
     "other": "{n} requests"
   },
+  "requests.elapsed": "Elapsed",
   "requests.empty": "No requests in this period",
+  "requests.failedCount": {
+    "one": "{n} failed",
+    "other": "{n} failed"
+  },
   "requests.firstToken": "First token",
   "requests.inProgress": {
     "one": "{n} request in progress",
@@ -102,8 +115,17 @@
   "requests.list": "Recent request list",
   "requests.localSession": "Local session",
   "requests.model": "Model",
+  "requests.phase": "Phase",
   "requests.recent": "Recent requests",
   "requests.rowCount": "{n}",
+  "requests.shortCount": {
+    "one": "{n} req",
+    "other": "{n} req"
+  },
+  "requests.shortFailed": {
+    "one": "{n} failed",
+    "other": "{n} failed"
+  },
   "requests.source": "Source",
   "requests.speed": "Output speed",
   "requests.status": "Status",
@@ -120,9 +142,15 @@
   "resource.active": "Activity",
   "resource.quota": "Quota",
   "resource.status": "Status bar",
+  "speed.avgFirst": "TTFT {time}",
+  "speed.avgFirstTitle": "Avg first token {time} · {n} timed",
   "speed.measured": "Measured output speed",
   "speed.minimum": "Minimum output speed",
   "speed.missing": "No speed reading",
+  "speed.timedCount": {
+    "one": "{n} timed",
+    "other": "{n} timed"
+  },
   "status.canceled": "Canceled",
   "status.failed": "Failed",
   "status.succeeded": "Succeeded",
@@ -136,7 +164,10 @@
   "unit.milliseconds": " ms",
   "unit.seconds": " s",
   "unit.tokenRate": " token/s",
+  "usage.cacheDetail": "Cache read {read} · write {write}",
+  "usage.cacheHit": "Cache {pct}%",
   "usage.heading": "Usage",
+  "usage.ioBreakdown": "In {in} · Out {out}",
   "usage.period": "Usage period",
   "usage.priced": "Priced",
   "usage.showing": "Showing {period}",
