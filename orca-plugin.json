@@ -3,7 +3,7 @@
   "id": "magpie-usage",
   "name": "Magpie Usage",
   "description": "See the latest request's model, output speed, time to first token, and duration in Orca's status bar. Open the sidebar to switch servers for model usage, cache hit rate, quotas, and active requests.",
-  "version": "0.2.29",
+  "version": "0.2.30",
   "engines": {
     "orca": ">=1.4.290"
   },

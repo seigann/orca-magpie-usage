@@ -635,6 +635,7 @@
   max-width: min(220px, 65vw);
   max-height: min(200px, 32vh);
   overflow: auto;
+  scrollbar-width: thin;
   padding: 4px;
   background: var(--mp-popover, var(--mp-field));
   border: 1px solid var(--mp-input);
@@ -721,8 +722,10 @@ body#orca-magpie {
   --mp-border: var(--orca-border, #ffffff20);
   --mp-input: var(--orca-input, #ffffff36);
   --mp-ring: var(--orca-ring, #737373);
+  --mp-scrollbar: color-mix(in srgb, var(--mp-text) 26%, transparent);
   color: var(--mp-text);
   background: var(--mp-surface);
+  scrollbar-color: var(--mp-scrollbar) transparent;
 }
 button {
   font: inherit;
@@ -826,6 +829,7 @@ button {
   width: min(310px, calc(100% - 24px));
   max-height: calc(100% - 24px);
   overflow: auto;
+  scrollbar-width: thin;
   margin: auto;
   padding: 14px;
   background: var(--mp-popover);
