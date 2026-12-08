@@ -2,7 +2,7 @@
 
 English · [简体中文](README.zh-CN.md)
 
-See the model, output speed in token/s, time to first token, and total duration of the latest request on your selected Magpie server, right in Orca’s status bar. Click it to open the sidebar. You can compare usage by model, check account quotas and reset times, and inspect the 30 most recent requests.
+See the model, output speed in token/s, time to first token / total duration, and cache hit rate (each toggleable in plugin settings) of the latest request on your selected Magpie server, right in Orca’s status bar. Click it to open the sidebar. You can compare usage by model, check account quotas and reset times, and inspect the 30 most recent requests.
 
 ![Orca’s status bar shows the latest model, token rate, and latency. The Magpie sidebar shows usage and remaining quota.](assets/listing/cover.png)
 
@@ -35,10 +35,10 @@ To use the **↗** shortcut, paste the full dashboard link into **Advanced optio
 
 | View | What it shows |
 | --- | --- |
-| Status bar | The latest request today, even when the panel has a filter. The two times are time to first token and total duration. A dash means Magpie has no reading for that metric. |
+| Status bar | The latest request today, even when the panel has a filter. Shows output speed, TTFT/total latency, and cache hit rate by default; each metric can be toggled individually in plugin settings (tooltips follow the same toggles). A dash means no reading or no cache hit. |
 | Usage | Choose today, 7 days, or 30 days and filter by agent. Overview cards show tokens (non-cached input/output and cache hit rate), cost and failed request count, and average output speed with average time to first token. Switch the chart between tokens, cost, and requests to compare models. The previous result stays visible while a new filter loads. |
 | Remaining quota | Read each account’s remaining percentage or balance and its next reset time, when available. Collapsed view prioritizes low-quota accounts (≤ 25%). **Last known reading** identifies a retained reading. |
-| Recent requests | Active requests appear at the top with their model, agent, phase, and elapsed time, followed by up to 30 recent requests in the selected range with time to first token, total duration, and output speed. |
+| Recent requests | Active requests appear at the top with their model, agent, phase, and elapsed time, followed by up to 30 recent requests in a two-line layout showing model, timestamp, TTFT/total time, output speed, and cache hit rate. |
 
 The usage periods and chart axis follow the selected Magpie server’s reporting time. Hover a bar to see its UTC offset. Request timestamps and quota reset times use your desktop time.
 

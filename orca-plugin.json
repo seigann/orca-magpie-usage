@@ -2,8 +2,8 @@
   "manifestVersion": 2,
   "id": "magpie-usage",
   "name": "Magpie Usage",
-  "description": "See the latest request's model, output speed, time to first token, and duration in Orca's status bar. Open the sidebar to switch servers for model usage, cache hit rate, quotas, and active requests.",
-  "version": "0.2.30",
+  "description": "See the latest request's model, output speed, cache hit rate, and latency in Orca's status bar. Open the sidebar to switch servers for model usage, quotas, and active requests.",
+  "version": "0.2.31",
   "engines": {
     "orca": ">=1.4.290"
   },
@@ -54,6 +54,24 @@
           "20 s",
           "30 s"
         ]
+      },
+      {
+        "key": "statusShowSpeed",
+        "type": "boolean",
+        "title": "Show output speed in status bar",
+        "default": true
+      },
+      {
+        "key": "statusShowLatency",
+        "type": "boolean",
+        "title": "Show TTFT / total time in status bar",
+        "default": true
+      },
+      {
+        "key": "statusShowCacheHit",
+        "type": "boolean",
+        "title": "Show cache hit rate in status bar",
+        "default": true
       },
       {
         "key": "servers",

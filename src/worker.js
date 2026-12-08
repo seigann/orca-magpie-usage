@@ -1,6 +1,6 @@
 import { locale, normalizeLocale, setLocale, t } from './i18n.js';
 import { RequestCache } from './request-cache.js';
-import { statusReading } from './status-bar.js';
+import { statusMetrics, statusReading } from './status-bar.js';
 import { readResource } from './gateway.js';
 import { connections, overrides, secretName, editedConnection } from './connections.js';
 import { runOrca, openPanel } from './open-panel.js';
@@ -15,6 +15,7 @@ export default async function activate(orca) {
     selected = '',
     configError = '',
     seconds = 10,
+    metrics = statusMetrics(),
     timer,
     revision = 0,
     stopped = false;
@@ -37,8 +38,11 @@ export default async function activate(orca) {
   });
   const post = (event, payload) => orca.panels.post(event, payload);
   function serialize(task) {
-    const done = sequence.then(task);
-    sequence = done.catch(() => {});
+    const done = sequence.then(() => task());
+    sequence = done.then(
+      () => {},
+      () => {},
+    );
     return done;
   }
   async function status(text, tooltip, tone = 'neutral') {
@@ -70,7 +74,7 @@ export default async function activate(orca) {
     ) {
       publishedToday = snapshot;
       lastTickError = '';
-      const { text, tooltip } = statusReading(displayName(h), snapshot.data.rows);
+      const { text, tooltip } = statusReading(displayName(h), snapshot.data.rows, metrics);
       void status(text, tooltip);
       post('monitor.today', { id: h.id, revision, updatedAt: snapshot.updated });
     }
@@ -80,7 +84,7 @@ export default async function activate(orca) {
     const h = host();
     if (!h?.origin || stopped || revision !== token) return;
     try {
-      await read(h, today, seconds * 1000);
+      await read(h, today, Math.max(1000, seconds * 1000 - 1000));
     } catch (e) {
       if (!stopped && revision === token) {
         publishedToday = undefined;
@@ -96,7 +100,7 @@ export default async function activate(orca) {
     if (!h.origin)
       return status(displayName(h) + t('statusBar.disconnected'), t('connection.setupHint'), 'warning');
     if (publishedToday) {
-      const { text, tooltip } = statusReading(displayName(h), publishedToday.data.rows);
+      const { text, tooltip } = statusReading(displayName(h), publishedToday.data.rows, metrics);
       return status(text, tooltip);
     }
     if (lastTickError) return status(displayName(h) + t('statusBar.disconnected'), lastTickError, 'warning');
@@ -118,7 +122,11 @@ export default async function activate(orca) {
     const interval = Number(settings.statusInterval);
     const previous = JSON.stringify([host(), seconds]);
     const previousList = JSON.stringify([hosts, configError]);
+    const previousMetrics = JSON.stringify(metrics);
     seconds = [5, 10, 20, 30].includes(interval) ? interval : 10;
+    metrics = statusMetrics(settings);
+    const metricsChanged = previousMetrics !== JSON.stringify(metrics);
+    if (metricsChanged && revision && previous === JSON.stringify([host(), seconds])) await refreshStatusBar();
     if (refreshHosts || Date.now() - discoveryTime > 30000) {
       try {
         const result = await runOrca(['environment', 'list']);
@@ -139,7 +147,10 @@ export default async function activate(orca) {
     }
     selected = hosts.find((h) => h.id === preferred)?.id || hosts[0]?.id || '';
     if (!revision || previous !== JSON.stringify([host(), seconds])) restart();
-    else if (previousList !== JSON.stringify([hosts, configError])) post('monitor.hosts', { revision });
+    else {
+      if (previousList !== JSON.stringify([hosts, configError])) post('monitor.hosts', { revision });
+      if (metricsChanged) await refreshStatusBar();
+    }
   }
   async function connectionKey(h, input) {
     if (input.clearKey) return '';
@@ -229,7 +240,7 @@ export default async function activate(orca) {
       const q = kind === 'usage' ? spec : { kind };
       try {
         const ttl =
-          kind === 'quota' || (kind === 'usage' && (period !== 'today' || agent)) ? 60000 : 10000;
+          kind === 'quota' || (kind === 'usage' && (period !== 'today' || agent)) ? 60000 : 9000;
         const snapshot = mode === 'cached' ? cache.peek(h, q) : await read(h, q, ttl, mode);
         return [kind, !snapshot || input.since?.[kind] === snapshot.updated ? null : snapshot];
       } catch (e) {

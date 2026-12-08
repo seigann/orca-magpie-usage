@@ -22,7 +22,7 @@ test('支持中英区域变体，其他语言使用英文，动态字段保留�
       'Cost by model · Today',
     );
     const sample = statusReading('服务器 A', [{ model: '模型 B', ms: 1200 }]);
-    assert.match(sample.text, /服务器 A · 模型 B · - token\/s · TTFT\/total/);
+    assert.match(sample.text, /服务器 A · 模型 B · - token\/s · TTFT\/total -\/1\.2s · Cache -/);
     assert.throws(() => editedConnection({}, { url: 'invalid' }), /Enter a full HTTP/);
   }
 });

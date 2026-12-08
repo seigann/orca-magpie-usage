@@ -96,6 +96,7 @@
   "refresh.updated": "更新于 {time}",
   "requests.activePhase": "进行中",
   "requests.cache": "缓存读 / 写",
+  "requests.cacheHit": "命中率",
   "requests.count": {
     "one": "{n} 次请求",
     "other": "{n} 次请求"
@@ -106,12 +107,12 @@
     "one": "{n} 次失败",
     "other": "{n} 次失败"
   },
-  "requests.firstToken": "首字耗时",
   "requests.inProgress": {
     "one": "{n} 个请求进行中",
     "other": "{n} 个请求进行中"
   },
   "requests.io": "输入 / 输出",
+  "requests.latency": "首 / 总",
   "requests.list": "最近请求列表",
   "requests.localSession": "本地会话",
   "requests.model": "模型",
@@ -130,7 +131,6 @@
   "requests.speed": "输出速度",
   "requests.status": "状态",
   "requests.time": "时间",
-  "requests.totalTime": "总耗时",
   "reset.at": "重置 {time}",
   "reset.countdown": "（{remaining}）",
   "reset.days": "剩 {days} 天",
@@ -154,9 +154,12 @@
   "status.canceled": "已取消",
   "status.failed": "失败",
   "status.succeeded": "成功",
+  "statusBar.cacheHit": "命中 ",
+  "statusBar.cacheHitRate": "缓存命中率 ",
   "statusBar.disconnected": " · 未连接",
   "statusBar.empty": " · 今日暂无请求",
   "statusBar.latency": "首/总 ",
+  "statusBar.noCacheHit": "本次请求未命中缓存",
   "statusBar.noRate": "本次请求未记录输出速度",
   "statusBar.noReading": "无读数",
   "statusBar.rate": "输出速度 ",

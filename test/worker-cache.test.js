@@ -69,10 +69,16 @@ test('底栏与面板合并 HTTP 请求，手动刷新更新两处，筛选用�
     ['selected', 'local'],
     ['uiLocale', 'zh-CN'],
   ]);
+  let currentSettings = { servers: JSON.stringify([{ id: 'local', url }]) };
+  let triggerSettingsChange = () => {};
+  let notifyStatusUpdate;
   await activate({
     settings: {
-      get: async () => ({ servers: JSON.stringify([{ id: 'local', url }]) }),
-      onDidChange: () => ({ dispose() {} }),
+      get: async () => currentSettings,
+      onDidChange: (cb) => {
+        triggerSettingsChange = cb;
+        return { dispose() {} };
+      },
     },
     secrets: { get: async () => '' },
     storage: { get: async (key) => stored.get(key), set: async (key, value) => stored.set(key, value) },
@@ -81,6 +87,7 @@ test('底栏与面板合并 HTTP 请求，手动刷新更新两处，筛选用�
       call: async (name, args) => {
         assert.equal(name, 'statusBar.update');
         status.push(args.text);
+        notifyStatusUpdate?.(args.text);
       },
     },
     panels: {
@@ -136,8 +143,8 @@ test('底栏与面板合并 HTTP 请求，手动刷新更新两处，筛选用�
   assert.deepEqual((await read({ parts: ['quota'] })).quota, liveQuota.quota);
   assert.deepEqual(counts, { today: 3, '7d': 1, quota: 4, active: 3 });
   for (const [language, name, label] of [
-    ['en-GB', 'Local', 'TTFT/total'],
-    ['zh-Hans', '本机', '首/总'],
+    ['en-GB', 'Local', 'Cache -'],
+    ['zh-Hans', '本机', '命中 -'],
   ]) {
     const config = await handlers.get('monitor.config')({ locale: language });
     assert.equal(config.hosts[0].name, name);
@@ -146,10 +153,27 @@ test('底栏与面板合并 HTTP 请求，手动刷新更新两处，筛选用�
     assert.equal(config.revision, revision);
     assert.deepEqual(counts, { today: 3, '7d': 1, quota: 4, active: 3 });
   }
+  // Changing status bar display toggles updates status bar directly via onDidChange
+  // without refetching usage or accidentally triggering host discovery.
+  if (process.platform !== 'win32') await setHosts([{ id: 'new', name: 'Paired while open', endpoints: [] }]);
+  currentSettings = {
+    ...currentSettings,
+    statusShowSpeed: false,
+    statusShowLatency: true,
+    statusShowCacheHit: false,
+  };
+  const nextStatus = new Promise((resolve) => {
+    notifyStatusUpdate = resolve;
+  });
+  triggerSettingsChange();
+  const updatedText = await nextStatus;
+  notifyStatusUpdate = undefined;
+  assert.match(updatedText, /首\/总 -\/-/);
+  assert.doesNotMatch(updatedText, /token\/s|命中/);
+  assert.deepEqual(counts, { today: 3, '7d': 1, quota: 4, active: 3 });
   if (process.platform !== 'win32') {
     const config = handlers.get('monitor.config');
     const originalRevision = revision;
-    await setHosts([{ id: 'new', name: 'Paired while open', endpoints: [] }]);
     assert.deepEqual((await config({})).hosts.map(h => h.id), ['local']);
     assert.deepEqual((await config({ refreshHosts: true })).hosts.map(h => h.id), ['local', 'new']);
     await setHosts([]);
@@ -157,6 +181,20 @@ test('底栏与面板合并 HTTP 请求，手动刷新更新两处，筛选用�
     assert.equal(revision, originalRevision);
     assert.deepEqual(counts, { today: 3, '7d': 1, quota: 4, active: 3 });
   }
+  // Live usage TTL (9000ms) deduplicates bursts within 9s while preventing a slightly early
+  // 10s timer tick from skipping a refresh.
+  const realNow = Date.now;
+  const baseNow = realNow();
+  t.after(() => {
+    Date.now = realNow;
+  });
+  Date.now = () => baseNow + 8000;
+  await read({ parts: ['usage'] });
+  assert.equal(counts.today, 3);
+  Date.now = () => baseNow + 9500;
+  await read({ parts: ['usage'] });
+  assert.equal(counts.today, 4);
+  Date.now = realNow;
 });
 
 test('网关遇到非 JSON 或结构异常响应时返回本地化错误', { timeout: 10000 }, async (t) => {

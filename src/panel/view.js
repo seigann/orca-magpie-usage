@@ -1,6 +1,6 @@
 import { t, locale } from '../i18n.js';
 import { $, el, empty, money, short, agentNames } from './dom.js';
-import { speedLabel, durationTone, ledFailed_ } from '../readings.js';
+import { speedLabel, durationTone, ledFailed_, promptTokens, cacheHitRate, cacheHitTone } from '../readings.js';
 import { createQuotaView } from './quotas.js';
 import { createUsageChart } from './usage-chart.js';
 
@@ -49,9 +49,9 @@ export function tokenBreakdown(u) {
     cacheRead = u.cacheRead || 0,
     cacheWrite = u.cacheWrite || 0;
   if (input + output + cacheRead + cacheWrite <= 0) return { ioText: '', cacheText: '', title: '' };
-  const promptTokens = input + cacheRead + cacheWrite;
+  const promptTotal = input + cacheRead + cacheWrite;
   const cachePct =
-    promptTokens > 0 && cacheRead > 0 ? Number(((cacheRead / promptTokens) * 100).toFixed(1)) : null;
+    promptTotal > 0 && cacheRead > 0 ? Number(((cacheRead / promptTotal) * 100).toFixed(1)) : null;
   const ioText = t('usage.ioBreakdown', { in: short(input), out: short(output) });
   const cacheText = cachePct != null ? t('usage.cacheHit', { pct: cachePct }) : '';
   const cacheDetail =
@@ -76,7 +76,7 @@ export function speedSummary(u) {
   };
 }
 
-function styleReadings(row, speed, first, total, rate) {
+function styleReadings(row, speed, cacheHit, first, total, rate, cacheEl) {
   const estimated = row?.source === 'log' ? t('latency.estimated') : '';
   first.dataset.tone = row?.ttft_ms > 0 ? 'normal' : 'missing';
   first.title =
@@ -90,6 +90,19 @@ function styleReadings(row, speed, first, total, rate) {
   rate.title = speed
     ? (speed.startsWith('≥') ? t('speed.minimum') : t('speed.measured')) + ' ' + speed + t('unit.tokenRate')
     : t('speed.missing');
+  cacheEl.dataset.tone = cacheHitTone(cacheHit);
+  const hasPrompt = promptTokens(row) > 0;
+  const cacheDetail =
+    row?.cache_read > 0 || row?.cache_write > 0
+      ? t('usage.cacheDetail', { read: short(row.cache_read || 0), write: short(row.cache_write || 0) })
+      : '';
+  const cacheHead =
+    cacheHit != null
+      ? t('statusBar.cacheHitRate') + cacheHit + '%'
+      : hasPrompt
+        ? t('statusBar.noCacheHit')
+        : t('statusBar.cacheHitRate') + t('statusBar.noReading');
+  cacheEl.title = [cacheHead, cacheDetail].filter(Boolean).join(' · ');
 }
 
 function duration(ms, approximate = false) {
@@ -100,8 +113,13 @@ function duration(ms, approximate = false) {
   );
 }
 
+function compactDuration(ms, approximate = false) {
+  if (!(ms > 0)) return '-';
+  return (approximate ? '≈' : '') + (ms < 1000 ? Math.round(ms) + 'ms' : Number((ms / 1000).toFixed(1)) + 's');
+}
+
 function elapsedLabel(startedAt) {
-  if (!Number.isFinite(startedAt)) return '—';
+  if (!Number.isFinite(startedAt)) return '-';
   const elapsed = Math.max(0, Date.now() - startedAt);
   return elapsed < 1000 ? '0' + t('unit.seconds') : Number((elapsed / 1000).toFixed(1)) + t('unit.seconds');
 }
@@ -115,9 +133,32 @@ export function createMonitorView() {
   const renderQuotas = createQuotaView();
   const renderChart = createUsageChart();
 
+  function requestMetaRow({ marker, model, modelTitle, time, showDate = false }) {
+    const validTime = time && Number.isFinite(+time);
+    const timeNode = el(
+      'time',
+      'req-time',
+      validTime ? time.toLocaleTimeString(locale, { timeStyle: 'medium', hourCycle: 'h23' }) : '-',
+    );
+    if (validTime) {
+      timeNode.title = time.toLocaleString(locale);
+      if (showDate) {
+        const date = time.toLocaleDateString(locale, { month: 'numeric', day: 'numeric' });
+        timeNode.prepend(el('small', 'req-date', date));
+      }
+    }
+    const modelNode = el('span', 'req-model', model);
+    modelNode.title = modelTitle;
+    const metaLeft = el('span', 'req-meta-left');
+    metaLeft.append(marker, modelNode);
+    const meta = el('div', 'req-meta');
+    meta.append(metaLeft, timeNode);
+    return meta;
+  }
+
   function activeRequestRow(row) {
     const item = el('details', 'request-row request-active'),
-      main = el('summary', 'req-grid');
+      main = el('summary', 'req-summary');
     const startedAt = Date.parse(row.time);
     const time = Number.isFinite(startedAt) ? new Date(startedAt) : null;
     const model = row.model || '—';
@@ -130,26 +171,31 @@ export function createMonitorView() {
     };
     item.dataset.key = key;
     item.dataset.status = 'active';
-    const identity = el('span', 'req-identity');
     const marker = el('span', 'req-state');
     marker.setAttribute('aria-label', phase);
     marker.setAttribute('role', 'img');
-    identity.append(marker, el('span', 'req-model', model));
-    identity.title = [model, agent, row.provider, phase].filter(Boolean).join(' · ');
-    const timeNode = el(
-      'time',
-      '',
-      time ? time.toLocaleTimeString(locale, { timeStyle: 'medium', hourCycle: 'h23' }) : '—',
-    );
-    if (time) timeNode.title = time.toLocaleString(locale);
-    const agentNode = el('span', 'req-agent', agent || '—');
-    if (agent) agentNode.title = agent;
+    marker.title = phase;
+    const meta = requestMetaRow({
+      marker,
+      model,
+      modelTitle: [model, agent, row.provider, phase].filter(Boolean).join(' · '),
+      time,
+    });
+    const phaseNode = el('span', 'req-phase', phase);
+    phaseNode.title = t('requests.phase') + ' ' + phase;
+    const activeLead = el('span', 'req-active-lead');
+    activeLead.append(phaseNode);
+    if (row.provider) {
+      const sourceNode = el('span', 'req-source', row.provider);
+      sourceNode.title = row.provider;
+      activeLead.append(sourceNode);
+    }
     const elapsedNode = el('span', 'req-elapsed', elapsedLabel(startedAt));
     if (Number.isFinite(startedAt)) elapsedNode.dataset.startedAt = String(startedAt);
     elapsedNode.title = t('requests.elapsed') + ' ' + elapsedNode.textContent;
-    const phaseNode = el('span', 'req-phase', phase);
-    phaseNode.title = t('requests.phase') + ' ' + phase;
-    main.append(timeNode, identity, agentNode, elapsedNode, phaseNode);
+    const primary = el('div', 'req-primary');
+    primary.append(activeLead, elapsedNode);
+    main.append(meta, primary);
 
     const info = el('dl', 'req-details');
     const fields = [
@@ -169,7 +215,7 @@ export function createMonitorView() {
 
   function requestRow(row) {
     const item = el('details', 'request-row'),
-      main = el('summary', 'req-grid');
+      main = el('summary', 'req-summary');
     const local = row.source === 'log',
       time = new Date(row.t);
     const status = row.canceled ? t('status.canceled') : ledFailed_(row) ? t('status.failed') : t('status.succeeded');
@@ -179,37 +225,37 @@ export function createMonitorView() {
       expandedRequest = item.open ? '' : key;
     };
     item.dataset.key = key;
-    const identity = el('span', 'req-identity');
     const model = row.served || row.model || '—';
+    const agent = row.agentName || agentNames.get(row.agent) || row.agent || '';
     const marker = el('span', 'req-state');
     marker.setAttribute('aria-label', status);
     marker.setAttribute('role', 'img');
-    identity.append(marker, el('span', 'req-model', model));
-    identity.title = model + ' · ' + status;
+    marker.title = status;
+    const meta = requestMetaRow({
+      marker,
+      model,
+      modelTitle: [model, agent, status].filter(Boolean).join(' · '),
+      time,
+      showDate: shownPeriod !== 'today',
+    });
     const speed = speedLabel(row);
-    main.append(
-      el(
-        'time',
-        '',
-        Number.isFinite(+time)
-          ? time.toLocaleTimeString(locale, { timeStyle: 'medium', hourCycle: 'h23' })
-          : '—',
-      ),
-      identity,
-      el('span', 'req-ttft', duration(row.ttft_ms, local)),
-      el('span', '', duration(row.ms, local)),
-      el('span', 'request-speed', speed ? speed + t('unit.tokenRate') : '—'),
-    );
-    if (Number.isFinite(+time)) {
-      const date = time.toLocaleDateString(locale, { month: 'numeric', day: 'numeric' });
-      main.firstChild.title = time.toLocaleString(locale);
-      if (shownPeriod !== 'today') main.firstChild.prepend(el('small', 'req-date', date));
-    }
-    styleReadings(row, speed, main.children[2], main.children[3], main.children[4]);
+    const cacheHit = cacheHitRate(row);
+    const first = el('span', 'req-ttft', compactDuration(row.ttft_ms, local));
+    const total = el('span', '', compactDuration(row.ms, local));
+    const latency = el('span', 'req-latency');
+    latency.append(first, el('span', 'req-sep', ' / '), total);
+    const rate = el('span', 'request-speed');
+    if (speed) rate.append(speed, el('span', 'req-speed-unit', t('unit.tokenRate')));
+    else rate.textContent = '-';
+    const cacheEl = el('span', 'req-cache', cacheHit != null ? cacheHit + '%' : '-');
+    styleReadings(row, speed, cacheHit, first, total, rate, cacheEl);
+    const primary = el('div', 'req-primary');
+    primary.append(latency, rate, cacheEl);
+    main.append(meta, primary);
     const info = el('dl', 'req-details');
     const fields = [
       [t('requests.model'), model],
-      ['Agent', row.agentName || agentNames.get(row.agent) || row.agent],
+      ['Agent', agent],
       [t('requests.source'), local ? t('requests.localSession') : row.providerName],
       [t('requests.status'), status],
       [t('requests.io'), short(row.in || 0) + ' / ' + short(row.out || 0)],

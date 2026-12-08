@@ -85,6 +85,21 @@ function durationTone(ms) {
   if (ms <= 30000) return 'slow';
   return 'long';
 }
+const positive = (value) => (Number.isFinite(value) && value > 0 ? value : 0);
+function promptTokens(row) {
+  return row ? positive(row.in) + positive(row.cache_read) + positive(row.cache_write) : 0;
+}
+function cacheHitRate(row) {
+  const total = promptTokens(row);
+  const read = row ? positive(row.cache_read) : 0;
+  return total > 0 && read > 0 ? Number(((read / total) * 100).toFixed(1)) : null;
+}
+function cacheHitTone(pct) {
+  if (!Number.isFinite(pct)) return 'missing';
+  if (pct >= 95) return 'high';
+  if (pct >= 85) return 'medium';
+  return 'low';
+}
 function sample(rows) {
   let latest = null;
   let latestTime = -Infinity;
@@ -95,7 +110,7 @@ function sample(rows) {
       latestTime = Number.isFinite(time) ? time : -Infinity;
     }
   }
-  return latest ? { row: latest, speed: speedLabel(latest) } : null;
+  return latest ? { row: latest, speed: speedLabel(latest), cacheHit: cacheHitRate(latest) } : null;
 }
 function modelOf(row) {
   return row?.served || row?.model || '';
@@ -111,4 +126,4 @@ function requestTime(value) {
   const time = [date.getHours(), date.getMinutes(), date.getSeconds()].map(pad).join(':');
   return day + ' ' + time;
 }
-export { sample, modelOf, compactTime, requestTime, durationTone, ledFailed_, speedLabel };
+export { sample, modelOf, compactTime, requestTime, durationTone, ledFailed_, speedLabel, promptTokens, cacheHitRate, cacheHitTone };

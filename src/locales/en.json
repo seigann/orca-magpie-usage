@@ -96,6 +96,7 @@
   "refresh.updated": "Updated at {time}",
   "requests.activePhase": "In progress",
   "requests.cache": "Cache read / write",
+  "requests.cacheHit": "Cache",
   "requests.count": {
     "one": "{n} request",
     "other": "{n} requests"
@@ -106,12 +107,12 @@
     "one": "{n} failed",
     "other": "{n} failed"
   },
-  "requests.firstToken": "First token",
   "requests.inProgress": {
     "one": "{n} request in progress",
     "other": "{n} requests in progress"
   },
   "requests.io": "Input / output",
+  "requests.latency": "TTFT / total",
   "requests.list": "Recent request list",
   "requests.localSession": "Local session",
   "requests.model": "Model",
@@ -130,7 +131,6 @@
   "requests.speed": "Output speed",
   "requests.status": "Status",
   "requests.time": "Time",
-  "requests.totalTime": "Total time",
   "reset.at": "Resets {time}",
   "reset.countdown": " ({remaining})",
   "reset.days": "{days}d left",
@@ -154,9 +154,12 @@
   "status.canceled": "Canceled",
   "status.failed": "Failed",
   "status.succeeded": "Succeeded",
+  "statusBar.cacheHit": "Cache ",
+  "statusBar.cacheHitRate": "Cache hit rate: ",
   "statusBar.disconnected": " · Disconnected",
   "statusBar.empty": " · No requests today",
   "statusBar.latency": "TTFT/total ",
+  "statusBar.noCacheHit": "No cache hit for this request",
   "statusBar.noRate": "No output speed recorded for this request",
   "statusBar.noReading": "No reading",
   "statusBar.rate": "Output speed: ",

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { setLocale } from '../src/i18n.js';
 import { compactUsage } from '../src/gateway.js';
+import { cacheHitRate, cacheHitTone } from '../src/readings.js';
 import {
   prioritizeQuotaAccounts,
   prioritizeQuotaGroups,
@@ -115,4 +116,14 @@ test('compactUsage 保留非缓存输入、输出、缓存与测速字段，toke
     ttftTitle: '',
     timedText: '',
   });
+  assert.equal(cacheHitRate({ in: 100, cache_read: 900, cache_write: 0 }), 90);
+  assert.equal(cacheHitRate({ in: 100, cache_read: 850, cache_write: 50 }), 85);
+  assert.equal(cacheHitRate({ in: 100, cache_read: 0, cache_write: 50 }), null);
+  assert.equal(cacheHitRate({}), null);
+  assert.equal(cacheHitRate(null), null);
+  assert.equal(cacheHitTone(95), 'high');
+  assert.equal(cacheHitTone(94.9), 'medium');
+  assert.equal(cacheHitTone(85), 'medium');
+  assert.equal(cacheHitTone(84.9), 'low');
+  assert.equal(cacheHitTone(null), 'missing');
 });
