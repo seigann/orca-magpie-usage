@@ -3,11 +3,27 @@ import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { t } from './i18n.js';
 import manifest from '../orca-plugin.json' with { type: 'json' };
-import { existsSync, realpathSync } from 'node:fs';
+import { accessSync, constants, existsSync, realpathSync, statSync } from 'node:fs';
 import path from 'node:path';
 
 const exec = promisify(execFile);
-export async function runOrca(args) {
+
+function resolveOrca() {
+  const explicit = process.env.ORCA_CLI_COMMAND;
+  if (explicit) return { binary: explicit };
+
+  const cli = process.platform === 'linux' ? 'orca-ide' : 'orca';
+  const appResources = process.env.ORCA_APP_RESOURCES_PATH?.trim();
+  if (appResources && path.isAbsolute(appResources)) {
+    const candidate = path.join(appResources, 'bin', process.platform === 'win32' ? 'orca.exe' : cli);
+    try {
+      accessSync(candidate, constants.X_OK);
+      if (statSync(candidate).isFile()) return { binary: candidate };
+    } catch {
+      // The resources directory may be stale. Keep looking for the legacy CLI.
+    }
+  }
+
   const resources =
     process.resourcesPath ||
     path.resolve(
@@ -15,15 +31,16 @@ export async function runOrca(args) {
       process.platform === 'darwin' ? '../Resources' : 'resources',
     );
   const entry = path.join(resources, 'app.asar.unpacked', 'out', 'cli', 'index.js');
-  const bundled = existsSync(entry);
-  const binary = bundled
-    ? process.execPath
-    : process.env.ORCA_CLI_COMMAND || (process.platform === 'linux' ? 'orca-ide' : 'orca');
-  const { stdout } = await exec(binary, [...(bundled ? [entry] : []), ...args, '--json'], {
+  return existsSync(entry) ? { binary: process.execPath, entry } : { binary: cli };
+}
+
+export async function runOrca(args) {
+  const { binary, entry } = resolveOrca();
+  const { stdout } = await exec(binary, [...(entry ? [entry] : []), ...args, '--json'], {
     timeout: 10000,
     windowsHide: true,
     maxBuffer: 4 * 1024 * 1024,
-    env: bundled ? { ...process.env, ELECTRON_RUN_AS_NODE: '1' } : process.env,
+    env: entry ? { ...process.env, ELECTRON_RUN_AS_NODE: '1' } : process.env,
   });
   return JSON.parse(stdout).result;
 }
